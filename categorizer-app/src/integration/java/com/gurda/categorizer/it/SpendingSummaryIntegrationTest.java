@@ -31,7 +31,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnSpendingSummary_whenUserHasTransactions")
-        void shouldReturnSpendingSummary_whenUserHasTransactions() {
+        void shouldReturnSpendingSummarywhenUserHasTransactions() {
             // given — Alice has transactions in seed data
             String userId = "a1b2c3d4-0001-0001-0001-000000000001";
 
@@ -50,7 +50,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnEmptySummary_whenNoTransactions")
-        void shouldReturnEmptySummary_whenNoTransactions() {
+        void shouldReturnEmptySummarywhenNoTransactions() {
             // given — create a new user with no transactions
             String requestBody = """
                 {

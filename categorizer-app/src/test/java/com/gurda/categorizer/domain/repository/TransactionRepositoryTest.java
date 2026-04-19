@@ -42,7 +42,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── findByIdAndCardId (ownership check) ───────────────────────────────────
 
     @Test
-    void shouldReturnTransaction_whenIdAndCardIdMatch() {
+    void shouldReturnTransactionwhenIdAndCardIdMatch() {
         // given
         var saved = saveAndClear(new Transaction(testCard, "Biedronka", bd("50"), "PLN", GROCERIES));
 
@@ -55,7 +55,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
-    void shouldReturnEmpty_whenCardIdDoesNotMatch() {
+    void shouldReturnEmptywhenCardIdDoesNotMatch() {
         // given
         var otherUser = userRepo.saveAndFlush(new User("OtherOwner", "other-owner@repo-test.com"));
         var otherCard = cardRepo.saveAndFlush(new Card(otherUser, "**** 1111", "PLN", BigDecimal.TEN));
@@ -71,7 +71,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── state transitions ─────────────────────────────────────────────────────
 
     @Test
-    void shouldPersistCompletedStatus_whenCompleteCalled() {
+    void shouldPersistCompletedStatuswhenCompleteCalled() {
         // given
         var tx = saveAndClear(new Transaction(testCard, "Netflix", bd("45"), "PLN", ENTERTAINMENT));
         assertThat(tx.getStatus()).isEqualTo(PENDING);
@@ -90,7 +90,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── Specification: cardId filter (mandatory) ──────────────────────────────
 
     @Test
-    void shouldReturnOnlyCardTransactions_whenFilteredByCardId() {
+    void shouldReturnOnlyCardTransactionswhenFilteredByCardId() {
         // given
         var otherUser = userRepo.saveAndFlush(new User("Other2", "other2@repo-test.com"));
         var otherCard = cardRepo.saveAndFlush(new Card(otherUser, "**** 2222", "PLN", BigDecimal.TEN));
@@ -114,7 +114,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── Specification: category filter ────────────────────────────────────────
 
     @Test
-    void shouldReturnFilteredTransactions_whenCategorySpecified() {
+    void shouldReturnFilteredTransactionswhenCategorySpecified() {
         // given
         save(new Transaction(testCard, "Biedronka", bd("80"), "PLN", GROCERIES));
         save(new Transaction(testCard, "Uber",      bd("30"), "PLN", TRANSPORT));
@@ -135,7 +135,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── Specification: status filter ──────────────────────────────────────────
 
     @Test
-    void shouldReturnFilteredTransactions_whenStatusSpecified() {
+    void shouldReturnFilteredTransactionswhenStatusSpecified() {
         // given
         var pending   = save(new Transaction(testCard, "PendingMerchant",   bd("10"), "PLN", OTHER));
         var completed = save(new Transaction(testCard, "CompletedMerchant", bd("20"), "PLN", OTHER));
@@ -159,7 +159,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── Specification: amount range ───────────────────────────────────────────
 
     @Test
-    void shouldReturnFilteredTransactions_whenAmountRangeSpecified() {
+    void shouldReturnFilteredTransactionswhenAmountRangeSpecified() {
         // given
         save(new Transaction(testCard, "Cheap",      bd("10"),  "PLN", OTHER));
         save(new Transaction(testCard, "Medium",     bd("100"), "PLN", OTHER));
@@ -181,7 +181,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── Specification: date range ─────────────────────────────────────────────
 
     @Test
-    void shouldReturnFilteredTransactions_whenDateRangeSpecified() {
+    void shouldReturnFilteredTransactionswhenDateRangeSpecified() {
         // given — transactions are created with @CreationTimestamp (now), so they all
         // fall in the same second; we filter with a future "from" to get an empty result
         save(new Transaction(testCard, "OldTx", bd("50"), "PLN", OTHER));
@@ -202,7 +202,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     // ── Specification: combined filters + pagination ──────────────────────────
 
     @Test
-    void shouldReturnPagedResults_whenMultipleFiltersAndPaginationApplied() {
+    void shouldReturnPagedResultswhenMultipleFiltersAndPaginationApplied() {
         // given — 3 GROCERIES, 1 DINING; we page GROCERIES with size=2
         for (int i = 1; i <= 3; i++) {
             save(new Transaction(testCard, "Grocery #" + i, bd(String.valueOf(i * 10)), "PLN", GROCERIES));

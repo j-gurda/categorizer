@@ -25,7 +25,7 @@ class UserIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldCreateUser_whenValidRequest")
-        void shouldCreateUser_whenValidRequest() {
+        void shouldCreateUserwhenValidRequest() {
             // given
             String requestBody = """
                 {

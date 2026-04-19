@@ -44,7 +44,7 @@ class UserServiceTest {
     // ── createUser ────────────────────────────────────────────────────────────
 
     @Test
-    void shouldCreateUser_whenEmailIsNew() {
+    void shouldCreateUserwhenEmailIsNew() {
         // given
         var request = new CreateUserRequest("Jan Kowalski", "jan@example.com");
         when(userRepository.existsByEmail("jan@example.com")).thenReturn(false);
@@ -62,7 +62,7 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldThrowUserAlreadyExists_whenEmailTaken() {
+    void shouldThrowUserAlreadyExistswhenEmailTaken() {
         // given
         var request = new CreateUserRequest("Jan Kowalski", "jan@example.com");
         when(userRepository.existsByEmail("jan@example.com")).thenReturn(true);
@@ -77,7 +77,7 @@ class UserServiceTest {
     // ── getUser ───────────────────────────────────────────────────────────────
 
     @Test
-    void shouldGetUser_whenExists() {
+    void shouldGetUserwhenExists() {
         // given
         UUID userId = UUID.randomUUID();
         User user = new User("Jan", "jan@example.com");
@@ -93,7 +93,7 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldThrowUserNotFound_whenMissing() {
+    void shouldThrowUserNotFoundwhenMissing() {
         // given
         UUID userId = UUID.randomUUID();
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
@@ -108,7 +108,7 @@ class UserServiceTest {
     // ── getSpendingSummary ────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnEmptyBreakdown_whenNoCompletedTransactions() {
+    void shouldReturnEmptyBreakdownwhenNoCompletedTransactions() {
         // given
         UUID userId = UUID.randomUUID();
         when(userRepository.existsById(userId)).thenReturn(true);
@@ -126,7 +126,7 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldReturnCorrectBreakdownAndPercentages_whenTransactionsExist() {
+    void shouldReturnCorrectBreakdownAndPercentageswhenTransactionsExist() {
         // given
         UUID userId = UUID.randomUUID();
         when(userRepository.existsById(userId)).thenReturn(true);
@@ -152,7 +152,7 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldThrowUserNotFound_whenUserMissingForSummary() {
+    void shouldThrowUserNotFoundwhenUserMissingForSummary() {
         // given
         UUID userId = UUID.randomUUID();
         when(userRepository.existsById(userId)).thenReturn(false);

@@ -36,7 +36,7 @@ class CardServiceTest {
     // ── createCard ────────────────────────────────────────────────────────────
 
     @Test
-    void shouldCreateCard_whenUserExists() {
+    void shouldCreateCardwhenUserExists() {
         // given
         UUID userId = UUID.randomUUID();
         var request = new CreateCardRequest(userId, new BigDecimal("500.00"), "PLN");
@@ -61,7 +61,7 @@ class CardServiceTest {
     }
 
     @Test
-    void shouldThrowUserNotFound_whenUserMissingOnCardCreation() {
+    void shouldThrowUserNotFoundwhenUserMissingOnCardCreation() {
         // given
         UUID userId = UUID.randomUUID();
         var request = new CreateCardRequest(userId, new BigDecimal("500.00"), "PLN");
@@ -77,7 +77,7 @@ class CardServiceTest {
     // ── getCard ───────────────────────────────────────────────────────────────
 
     @Test
-    void shouldGetCard_whenExists() {
+    void shouldGetCardwhenExists() {
         // given
         UUID cardId = UUID.randomUUID();
         User user = new User("Jan", "jan@example.com");
@@ -95,7 +95,7 @@ class CardServiceTest {
     }
 
     @Test
-    void shouldThrowCardNotFound_whenMissing() {
+    void shouldThrowCardNotFoundwhenMissing() {
         // given
         UUID cardId = UUID.randomUUID();
         when(cardRepository.findById(cardId)).thenReturn(Optional.empty());
@@ -110,7 +110,7 @@ class CardServiceTest {
     // ── validateForTransaction ────────────────────────────────────────────────
 
     @Test
-    void shouldThrowCardBlocked_whenCardIsBlocked() {
+    void shouldThrowCardBlockedwhenCardIsBlocked() {
         // given
         UUID cardId = UUID.randomUUID();
         User user = new User("Jan", "jan@example.com");
@@ -127,7 +127,7 @@ class CardServiceTest {
     }
 
     @Test
-    void shouldThrowCurrencyMismatch_whenCurrencyDiffers() {
+    void shouldThrowCurrencyMismatchwhenCurrencyDiffers() {
         // given — card is PLN, but transaction attempts EUR
         UUID cardId = UUID.randomUUID();
         User user = new User("Jan", "jan@example.com");
@@ -143,7 +143,7 @@ class CardServiceTest {
     }
 
     @Test
-    void shouldThrowInsufficientFunds_whenBalanceTooLow() {
+    void shouldThrowInsufficientFundswhenBalanceTooLow() {
         // given
         UUID cardId = UUID.randomUUID();
         User user = new User("Jan", "jan@example.com");
@@ -159,7 +159,7 @@ class CardServiceTest {
     }
 
     @Test
-    void shouldPass_whenCardIsValidAndHasSufficientFunds() {
+    void shouldPasswhenCardIsValidAndHasSufficientFunds() {
         // given
         UUID cardId = UUID.randomUUID();
         User user = new User("Jan", "jan@example.com");
@@ -173,7 +173,7 @@ class CardServiceTest {
     // ── masked PAN format ─────────────────────────────────────────────────────
 
     @Test
-    void shouldGenerateMaskedPan_withCorrectFormat() {
+    void shouldGenerateMaskedPanwithCorrectFormat() {
         // given
         UUID userId = UUID.randomUUID();
         User user = new User("Jan", "jan@example.com");

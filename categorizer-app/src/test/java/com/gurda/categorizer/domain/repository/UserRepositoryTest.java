@@ -17,7 +17,7 @@ class UserRepositoryTest extends RepositoryTestBase {
     // ── findById ──────────────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnUser_whenExistingIdQueried() {
+    void shouldReturnUserwhenExistingIdQueried() {
         // given
         var saved = repo.saveAndFlush(new User("Alice", "alice@repo-test.com"));
         em.clear();
@@ -35,7 +35,7 @@ class UserRepositoryTest extends RepositoryTestBase {
     // ── findByEmail ───────────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnUser_whenRegisteredEmailQueried() {
+    void shouldReturnUserwhenRegisteredEmailQueried() {
         // given
         repo.saveAndFlush(new User("Bob", "bob@repo-test.com"));
         em.clear();
@@ -49,7 +49,7 @@ class UserRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
-    void shouldReturnEmpty_whenUnknownEmailQueried() {
+    void shouldReturnEmptywhenUnknownEmailQueried() {
         // given — no user with this email exists
 
         // when
@@ -62,7 +62,7 @@ class UserRepositoryTest extends RepositoryTestBase {
     // ── existsByEmail ─────────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnTrue_whenEmailAlreadyRegistered() {
+    void shouldReturnTruewhenEmailAlreadyRegistered() {
         // given
         repo.saveAndFlush(new User("Carol", "carol@repo-test.com"));
 
@@ -71,7 +71,7 @@ class UserRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
-    void shouldReturnFalse_whenEmailNotRegistered() {
+    void shouldReturnFalsewhenEmailNotRegistered() {
         // given — no user with this email
 
         // when / then
@@ -81,7 +81,7 @@ class UserRepositoryTest extends RepositoryTestBase {
     // ── unique email constraint ───────────────────────────────────────────────
 
     @Test
-    void shouldThrowDataIntegrityViolation_whenEmailAlreadyRegistered() {
+    void shouldThrowDataIntegrityViolationwhenEmailAlreadyRegistered() {
         // given
         repo.saveAndFlush(new User("Dave", "dave@repo-test.com"));
 

@@ -45,7 +45,7 @@ class CategorizationServiceTest {
     // ── Cache hit ─────────────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnCachedCategory_whenCacheHit() {
+    void shouldReturnCachedCategorywhenCacheHit() {
         // given
         when(jedis.get("merchant:category:lidl")).thenReturn("GROCERIES");
 
@@ -59,7 +59,7 @@ class CategorizationServiceTest {
     }
 
     @Test
-    void shouldEvictCorruptEntry_andFallThroughToAi_whenCachedValueIsInvalid() {
+    void shouldEvictCorruptEntryandFallThroughToAi_whenCachedValueIsInvalid() {
         // given
         when(jedis.get("merchant:category:lidl")).thenReturn("INVALID_CATEGORY");
         when(openRouterClient.categorize("Lidl")).thenReturn(GROCERIES);
@@ -76,7 +76,7 @@ class CategorizationServiceTest {
     // ── AI path ───────────────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnAiCategory_whenCacheMiss() {
+    void shouldReturnAiCategorywhenCacheMiss() {
         // given
         when(jedis.get(anyString())).thenReturn(null);
         when(openRouterClient.categorize("Starbucks")).thenReturn(DINING);
@@ -90,7 +90,7 @@ class CategorizationServiceTest {
     }
 
     @Test
-    void shouldCacheAiResult_whenAiSucceeds() {
+    void shouldCacheAiResultwhenAiSucceeds() {
         // given
         when(jedis.get(anyString())).thenReturn(null);
         when(openRouterClient.categorize("Uber")).thenReturn(TRANSPORT);
@@ -103,7 +103,7 @@ class CategorizationServiceTest {
     }
 
     @Test
-    void shouldReturnOther_whenAiReturnsOther() {
+    void shouldReturnOtherwhenAiReturnsOther() {
         // given — AI couldn't resolve a specific category (e.g. unrecognised merchant)
         when(jedis.get(anyString())).thenReturn(null);
         when(openRouterClient.categorize("SomeMerchant")).thenReturn(OTHER);
@@ -119,7 +119,7 @@ class CategorizationServiceTest {
     // ── Fallback paths ────────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnFallback_whenAiThrows() {
+    void shouldReturnFallbackwhenAiThrows() {
         // given
         when(jedis.get(anyString())).thenReturn(null);
         when(openRouterClient.categorize(anyString()))
@@ -134,7 +134,7 @@ class CategorizationServiceTest {
     }
 
     @Test
-    void shouldFallThroughToAi_whenRedisLookupThrows() {
+    void shouldFallThroughToAiwhenRedisLookupThrows() {
         // given — Redis pool throws on both tryCache and writeCache
         when(merchantCachePool.getResource())
                 .thenThrow(new RuntimeException("Redis unavailable"));
@@ -149,7 +149,7 @@ class CategorizationServiceTest {
     }
 
     @Test
-    void shouldReturnFallback_whenBothRedisAndAiFail() {
+    void shouldReturnFallbackwhenBothRedisAndAiFail() {
         // given
         when(merchantCachePool.getResource())
                 .thenThrow(new RuntimeException("Redis unavailable"));

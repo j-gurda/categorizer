@@ -47,7 +47,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldCreateTransaction_whenHappyPath")
-        void shouldCreateTransaction_whenHappyPath() {
+        void shouldCreateTransactionwhenHappyPath() {
             // given — use Alice's first card (ACTIVE, PLN, balance 650)
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
             String requestBody = """
@@ -205,7 +205,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldUseCache_whenSameMerchant")
-        void shouldUseCache_whenSameMerchant() {
+        void shouldUseCachewhenSameMerchant() {
             // given — use Alice's first card
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
             String merchantName = "CachedMerchant";
@@ -253,7 +253,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldFallbackToOther_whenAiFails")
-        void shouldFallbackToOther_whenAiFails() {
+        void shouldFallbackToOtherwhenAiFails() {
             // given — configure WireMock to return 500
             WIRE_MOCK_CLIENT.register(post(urlEqualTo("/api/v1/chat/completions"))
                     .willReturn(aResponse()
@@ -288,7 +288,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnTransaction_whenExists")
-        void shouldReturnTransaction_whenExists() {
+        void shouldReturnTransactionwhenExists() {
             // given — use a transaction from seed data
             String txId = "c1000000-0001-0001-0001-000000000001";
 
@@ -357,7 +357,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnPagedTransactions_whenFiltered")
-        void shouldReturnPagedTransactions_whenFiltered() {
+        void shouldReturnPagedTransactionswhenFiltered() {
             // given — use Alice's first card which has 5 transactions
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
 
@@ -380,7 +380,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnPagedTransactions_withPagination")
-        void shouldReturnPagedTransactions_withPagination() {
+        void shouldReturnPagedTransactionswithPagination() {
             // given — use Alice's first card which has 5 transactions
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
 

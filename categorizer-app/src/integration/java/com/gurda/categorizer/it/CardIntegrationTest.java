@@ -22,7 +22,7 @@ class CardIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldCreateCard_whenUserExists")
-        void shouldCreateCard_whenUserExists() {
+        void shouldCreateCardwhenUserExists() {
             // given — use Alice's user ID from seed data
             String requestBody = """
                 {
@@ -149,7 +149,7 @@ class CardIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnCard_whenExists")
-        void shouldReturnCard_whenExists() {
+        void shouldReturnCardwhenExists() {
             // given — use Alice's first card from seed data
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
 
@@ -184,7 +184,7 @@ class CardIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnBlockedCard_whenCardIsBlocked")
-        void shouldReturnBlockedCard_whenCardIsBlocked() {
+        void shouldReturnBlockedCardwhenCardIsBlocked() {
             // given — Alice's second card is BLOCKED (from seed data)
             String cardId = "b1b2c3d4-0002-0002-0002-000000000002";
 

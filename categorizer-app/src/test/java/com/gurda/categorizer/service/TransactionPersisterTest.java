@@ -41,7 +41,7 @@ class TransactionPersisterTest {
     // ── Happy path ────────────────────────────────────────────────────────────
 
     @Test
-    void shouldDebitCardAndReturnCompletedTransaction_whenCardIsValid() {
+    void shouldDebitCardAndReturnCompletedTransactionwhenCardIsValid() {
         // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("1000.00"));
@@ -60,7 +60,7 @@ class TransactionPersisterTest {
     }
 
     @Test
-    void shouldSaveTransactionWithCorrectFields_whenCardIsValid() {
+    void shouldSaveTransactionWithCorrectFieldswhenCardIsValid() {
         // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("500.00"));
@@ -83,7 +83,7 @@ class TransactionPersisterTest {
     // ── Guard failures ────────────────────────────────────────────────────────
 
     @Test
-    void shouldThrowCardNotFound_whenCardDoesNotExist() {
+    void shouldThrowCardNotFoundwhenCardDoesNotExist() {
         // given
         UUID cardId = UUID.randomUUID();
         when(cardRepository.findById(cardId)).thenReturn(Optional.empty());
@@ -97,7 +97,7 @@ class TransactionPersisterTest {
     }
 
     @Test
-    void shouldThrowCardBlocked_whenCardIsBlocked() {
+    void shouldThrowCardBlockedwhenCardIsBlocked() {
         // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("1000.00"));
@@ -113,7 +113,7 @@ class TransactionPersisterTest {
     }
 
     @Test
-    void shouldThrowCurrencyMismatch_whenCurrencyDiffers() {
+    void shouldThrowCurrencyMismatchwhenCurrencyDiffers() {
         // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("1000.00"));
@@ -128,7 +128,7 @@ class TransactionPersisterTest {
     }
 
     @Test
-    void shouldThrowInsufficientFunds_whenBalanceTooLow() {
+    void shouldThrowInsufficientFundswhenBalanceTooLow() {
         // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("50.00"));

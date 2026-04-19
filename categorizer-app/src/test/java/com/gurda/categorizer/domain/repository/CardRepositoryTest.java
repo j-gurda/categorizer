@@ -31,7 +31,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     // ── findByUserId ──────────────────────────────────────────────────────────
 
     @Test
-    void shouldReturnAllCards_whenUserHasMultipleCards() {
+    void shouldReturnAllCardswhenUserHasMultipleCards() {
         // given
         cardRepo.saveAndFlush(new Card(testUser, "**** 0001", "PLN", BigDecimal.valueOf(500)));
         cardRepo.saveAndFlush(new Card(testUser, "**** 0002", "GBP", BigDecimal.valueOf(200)));
@@ -46,7 +46,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
-    void shouldReturnEmptyList_whenUserHasNoCards() {
+    void shouldReturnEmptyListwhenUserHasNoCards() {
         // given — testUser exists but has no cards
 
         // when
@@ -59,7 +59,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     // ── findByIdAndUserId (ownership check) ───────────────────────────────────
 
     @Test
-    void shouldReturnCard_whenIdAndOwnerMatch() {
+    void shouldReturnCardwhenIdAndOwnerMatch() {
         // given
         var saved = cardRepo.saveAndFlush(new Card(testUser, "**** 1234", "PLN", BigDecimal.TEN));
         em.clear();
@@ -73,7 +73,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
-    void shouldReturnEmpty_whenOwnerDoesNotMatch() {
+    void shouldReturnEmptywhenOwnerDoesNotMatch() {
         // given
         var otherUser = userRepo.saveAndFlush(new User("Other", "other@repo-test.com"));
         var card = cardRepo.saveAndFlush(new Card(testUser, "**** 9999", "PLN", BigDecimal.TEN));
@@ -89,7 +89,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     // ── @Version optimistic locking ───────────────────────────────────────────
 
     @Test
-    void shouldIncrementVersion_whenCardDebited() {
+    void shouldIncrementVersionwhenCardDebited() {
         // given
         var card = cardRepo.saveAndFlush(
                 new Card(testUser, "**** 5555", "PLN", BigDecimal.valueOf(1000)));
@@ -109,7 +109,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     // ── block() state transition ──────────────────────────────────────────────
 
     @Test
-    void shouldPersistBlockedStatus_whenBlockCalled() {
+    void shouldPersistBlockedStatuswhenBlockCalled() {
         // given
         var card = cardRepo.saveAndFlush(
                 new Card(testUser, "**** 7777", "PLN", BigDecimal.valueOf(300)));

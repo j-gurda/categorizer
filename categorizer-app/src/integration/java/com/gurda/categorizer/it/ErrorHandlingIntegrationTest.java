@@ -24,7 +24,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnProblemDetail_whenInvalidInput")
-        void shouldReturnProblemDetail_whenInvalidInput() {
+        void shouldReturnProblemDetailwhenInvalidInput() {
             // given — invalid request (missing required field)
             String requestBody = """
                 {
@@ -52,7 +52,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnProblemDetail_whenMalformedJson")
-        void shouldReturnProblemDetail_whenMalformedJson() {
+        void shouldReturnProblemDetailwhenMalformedJson() {
             // given — malformed JSON body
             String malformedJson = "{ invalid json }";
 
@@ -71,7 +71,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnProblemDetail_whenNotFound")
-        void shouldReturnProblemDetail_whenNotFound() {
+        void shouldReturnProblemDetailwhenNotFound() {
             // given
             String cardId = "00000000-0000-0000-0000-000000000999";
 
@@ -89,7 +89,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldReturnProblemDetail_whenConflict")
-        void shouldReturnProblemDetail_whenConflict() {
+        void shouldReturnProblemDetailwhenConflict() {
             // given — use blocked card
             String cardId = "b1b2c3d4-0002-0002-0002-000000000002";
             String requestBody = """
@@ -121,7 +121,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldIncludeRequestId_whenError")
-        void shouldIncludeRequestId_whenError() {
+        void shouldIncludeRequestIdwhenError() {
             // given — invalid request to trigger error
             String requestBody = """
                 {
@@ -145,7 +145,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldIncludeRequestId_whenNotFound")
-        void shouldIncludeRequestId_whenNotFound() {
+        void shouldIncludeRequestIdwhenNotFound() {
             // given
             String cardId = "00000000-0000-0000-0000-000000000999";
 
@@ -160,7 +160,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
 
         @Test
         @DisplayName("shouldIncludeRequestId_whenConflict")
-        void shouldIncludeRequestId_whenConflict() {
+        void shouldIncludeRequestIdwhenConflict() {
             // given — use blocked card
             String cardId = "b1b2c3d4-0002-0002-0002-000000000002";
             String requestBody = """

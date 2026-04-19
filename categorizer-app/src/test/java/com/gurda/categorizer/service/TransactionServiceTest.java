@@ -53,7 +53,7 @@ class TransactionServiceTest {
     // ── createTransaction ─────────────────────────────────────────────────────
 
     @Test
-    void shouldExecuteAllThreePhases_whenCreatingTransaction() {
+    void shouldExecuteAllThreePhaseswhenCreatingTransaction() {
         // given
         UUID cardId = UUID.randomUUID();
         var request = new CreateTransactionRequest(
@@ -83,7 +83,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldPropagatePhaseOneFailure_whenCardValidationFails() {
+    void shouldPropagatePhaseOneFailurewhenCardValidationFails() {
         // given
         UUID cardId = UUID.randomUUID();
         var request = new CreateTransactionRequest(
@@ -101,7 +101,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldUseFallbackCategory_whenCategorizationReturnsOther() {
+    void shouldUseFallbackCategorywhenCategorizationReturnsOther() {
         // given
         UUID cardId = UUID.randomUUID();
         var request = new CreateTransactionRequest(
@@ -125,7 +125,7 @@ class TransactionServiceTest {
     // ── getTransaction ────────────────────────────────────────────────────────
 
     @Test
-    void shouldGetTransaction_whenExists() {
+    void shouldGetTransactionwhenExists() {
         // given
         UUID txId = UUID.randomUUID();
         UUID cardId = UUID.randomUUID();
@@ -144,7 +144,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldThrowTransactionNotFound_whenMissing() {
+    void shouldThrowTransactionNotFoundwhenMissing() {
         // given
         UUID txId = UUID.randomUUID();
         when(transactionRepository.findById(txId)).thenReturn(Optional.empty());
@@ -159,7 +159,7 @@ class TransactionServiceTest {
     // ── listTransactions ──────────────────────────────────────────────────────
 
     @Test
-    void shouldListTransactions_whenCardExists() {
+    void shouldListTransactionswhenCardExists() {
         // given
         UUID cardId = UUID.randomUUID();
         when(cardRepository.existsById(cardId)).thenReturn(true);
@@ -178,7 +178,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldThrowCardNotFound_whenCardMissingForListing() {
+    void shouldThrowCardNotFoundwhenCardMissingForListing() {
         // given
         UUID cardId = UUID.randomUUID();
         when(cardRepository.existsById(cardId)).thenReturn(false);
@@ -192,7 +192,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldThrowInvalidInput_whenCategoryParamIsGarbage() {
+    void shouldThrowInvalidInputwhenCategoryParamIsGarbage() {
         // given
         UUID cardId = UUID.randomUUID();
         when(cardRepository.existsById(cardId)).thenReturn(true);

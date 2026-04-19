@@ -70,7 +70,7 @@ class GlobalExceptionHandlerTest {
 
     @ParameterizedTest(name = "{0} → HTTP {1}")
     @MethodSource("allErrorCodes")
-    void shouldMapToCorrectHttpStatus_whenCategorizerExceptionThrown(ErrorCode code, int expectedStatus) {
+    void shouldMapToCorrectHttpStatuswhenCategorizerExceptionThrown(ErrorCode code, int expectedStatus) {
         // given
         var ex = new CategorizerException(code, "technical detail that must not leak");
 
@@ -89,7 +89,7 @@ class GlobalExceptionHandlerTest {
     // ── Technical message must never reach the HTTP response ──────────────────
 
     @Test
-    void shouldNotExposeTechnicalMessage_whenCategorizerExceptionThrown() {
+    void shouldNotExposeTechnicalMessagewhenCategorizerExceptionThrown() {
         // given
         var ex = new CategorizerException(
                 USER_NOT_FOUND,
@@ -110,7 +110,7 @@ class GlobalExceptionHandlerTest {
     // ── UserMessage propagation ───────────────────────────────────────────────
 
     @Test
-    void shouldUseExplicitUserMessage_whenUserMessageProvided() {
+    void shouldUseExplicitUserMessagewhenUserMessageProvided() {
         // given
         var ex = new CategorizerException(
                 CARD_NOT_FOUND,
@@ -128,7 +128,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void shouldDefaultToUnknownError_whenNoUserMessageProvided() {
+    void shouldDefaultToUnknownErrorwhenNoUserMessageProvided() {
         // given
         var ex = new CategorizerException(CARD_BLOCKED, "internal: card status = BLOCKED");
 
@@ -145,7 +145,7 @@ class GlobalExceptionHandlerTest {
     // ── Standard envelope fields ──────────────────────────────────────────────
 
     @Test
-    void shouldIncludeTimestampAndErrorCode_whenCategorizerExceptionThrown() {
+    void shouldIncludeTimestampAndErrorCodewhenCategorizerExceptionThrown() {
         // given
         var ex = new CategorizerException(
                 USER_NOT_FOUND, "not found", new UserMessage("User not found"));
@@ -162,7 +162,7 @@ class GlobalExceptionHandlerTest {
 
     // TODO - refactor test names to shouldSomethingWhenSomething (without _)
     @Test
-    void shouldIncludeRequestId_whenMdcContainsRequestId() {
+    void shouldIncludeRequestIdwhenMdcContainsRequestId() {
         // given
         MDC.put("requestId", "trace-abc-123");
         var ex = new CategorizerException(
@@ -177,7 +177,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void shouldFallbackToNone_whenRequestIdAbsentFromMdc() {
+    void shouldFallbackToNonewhenRequestIdAbsentFromMdc() {
         // given  (MDC cleared by @AfterEach, so guaranteed absent)
         var ex = new CategorizerException(
                 CARD_NOT_FOUND, "not found", new UserMessage("Card not found"));
