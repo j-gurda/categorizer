@@ -2,6 +2,10 @@ spring:
   application:
     name: smart-transaction-categorizer
 
+  threads:
+    virtual:
+      enabled: true
+
   lifecycle:
     timeout-per-shutdown-phase: 30s
 
@@ -35,7 +39,6 @@ server:
     threads:
       virtual:
         enabled: true
-      max: 200
 
 management:
   endpoints:
