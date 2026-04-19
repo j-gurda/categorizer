@@ -37,6 +37,7 @@ server:
   shutdown: graceful
   tomcat:
     threads:
+      # TODO - are we sure we use Virtual Thredas here?  How is ot limited - need a reference to the docs.
       max: 200
 
 management:
@@ -98,9 +99,3 @@ app:
         max-idle: 64
         min-idle: 16
         max-wait: PT2S
-
----
-spring:
-  config:
-    activate:
-      on-profile: test
