@@ -2,6 +2,9 @@ package com.gurda.categorizer.domain.entity;
 
 import com.gurda.categorizer.domain.enums.Category;
 import com.gurda.categorizer.domain.enums.TransactionStatus;
+
+import static com.gurda.categorizer.domain.enums.TransactionStatus.COMPLETED;
+import static com.gurda.categorizer.domain.enums.TransactionStatus.PENDING;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -65,11 +68,10 @@ public class Transaction {
         this.amount       = amount;
         this.currency     = currency;
         this.category     = category;
-        this.status       = TransactionStatus.PENDING;
+        this.status       = PENDING;
     }
 
     // ── Domain state transitions ──────────────────────────────────────────────
 
-    public void complete() { this.status = TransactionStatus.COMPLETED; }
-    public void fail()     { this.status = TransactionStatus.FAILED; }
+    public void complete() { this.status = COMPLETED; }
 }

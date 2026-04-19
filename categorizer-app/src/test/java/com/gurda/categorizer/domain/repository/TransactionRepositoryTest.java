@@ -5,6 +5,10 @@ import com.gurda.categorizer.domain.entity.Transaction;
 import com.gurda.categorizer.domain.entity.User;
 import com.gurda.categorizer.domain.enums.Category;
 import com.gurda.categorizer.domain.enums.TransactionStatus;
+
+import static com.gurda.categorizer.domain.enums.Category.*;
+import static com.gurda.categorizer.domain.enums.TransactionStatus.COMPLETED;
+import static com.gurda.categorizer.domain.enums.TransactionStatus.PENDING;
 import com.gurda.categorizer.domain.specification.TransactionSpecification;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +44,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     @Test
     void shouldReturnTransaction_whenIdAndCardIdMatch() {
         // given
-        var saved = saveAndClear(new Transaction(testCard, "Biedronka", bd("50"), "PLN", Category.GROCERIES));
+        var saved = saveAndClear(new Transaction(testCard, "Biedronka", bd("50"), "PLN", GROCERIES));
 
         // when
         var found = txRepo.findByIdAndCardId(saved.getId(), testCard.getId());
@@ -55,7 +59,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
         // given
         var otherUser = userRepo.saveAndFlush(new User("OtherOwner", "other-owner@repo-test.com"));
         var otherCard = cardRepo.saveAndFlush(new Card(otherUser, "**** 1111", "PLN", BigDecimal.TEN));
-        var tx = saveAndClear(new Transaction(testCard, "Starbucks", bd("25"), "PLN", Category.DINING));
+        var tx = saveAndClear(new Transaction(testCard, "Starbucks", bd("25"), "PLN", DINING));
 
         // when — querying with a different card's id
         var found = txRepo.findByIdAndCardId(tx.getId(), otherCard.getId());
@@ -69,8 +73,8 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     @Test
     void shouldPersistCompletedStatus_whenCompleteCalled() {
         // given
-        var tx = saveAndClear(new Transaction(testCard, "Netflix", bd("45"), "PLN", Category.ENTERTAINMENT));
-        assertThat(tx.getStatus()).isEqualTo(TransactionStatus.PENDING);
+        var tx = saveAndClear(new Transaction(testCard, "Netflix", bd("45"), "PLN", ENTERTAINMENT));
+        assertThat(tx.getStatus()).isEqualTo(PENDING);
 
         // when
         var managed = txRepo.findById(tx.getId()).orElseThrow();
@@ -80,23 +84,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
 
         // then
         assertThat(txRepo.findById(tx.getId()).orElseThrow().getStatus())
-                .isEqualTo(TransactionStatus.COMPLETED);
-    }
-
-    @Test
-    void shouldPersistFailedStatus_whenFailCalled() {
-        // given
-        var tx = saveAndClear(new Transaction(testCard, "Zalando", bd("200"), "PLN", Category.SHOPPING));
-
-        // when
-        var managed = txRepo.findById(tx.getId()).orElseThrow();
-        managed.fail();
-        em.flush();
-        em.clear();
-
-        // then
-        assertThat(txRepo.findById(tx.getId()).orElseThrow().getStatus())
-                .isEqualTo(TransactionStatus.FAILED);
+                .isEqualTo(COMPLETED);
     }
 
     // ── Specification: cardId filter (mandatory) ──────────────────────────────
@@ -107,8 +95,8 @@ class TransactionRepositoryTest extends RepositoryTestBase {
         var otherUser = userRepo.saveAndFlush(new User("Other2", "other2@repo-test.com"));
         var otherCard = cardRepo.saveAndFlush(new Card(otherUser, "**** 2222", "PLN", BigDecimal.TEN));
 
-        save(new Transaction(testCard,  "Lidl",    bd("60"), "PLN", Category.GROCERIES));
-        save(new Transaction(otherCard, "Żabka",   bd("15"), "PLN", Category.GROCERIES));
+        save(new Transaction(testCard,  "Lidl",    bd("60"), "PLN", GROCERIES));
+        save(new Transaction(otherCard, "Żabka",   bd("15"), "PLN", GROCERIES));
         em.flush();
         em.clear();
 
@@ -128,20 +116,20 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     @Test
     void shouldReturnFilteredTransactions_whenCategorySpecified() {
         // given
-        save(new Transaction(testCard, "Biedronka", bd("80"), "PLN", Category.GROCERIES));
-        save(new Transaction(testCard, "Uber",      bd("30"), "PLN", Category.TRANSPORT));
+        save(new Transaction(testCard, "Biedronka", bd("80"), "PLN", GROCERIES));
+        save(new Transaction(testCard, "Uber",      bd("30"), "PLN", TRANSPORT));
         em.flush();
         em.clear();
 
         var spec = TransactionSpecification.buildFilter(
-                testCard.getId(), Category.GROCERIES, null, null, null, null, null);
+                testCard.getId(), GROCERIES, null, null, null, null, null);
 
         // when
         var results = txRepo.findAll(spec);
 
         // then
         assertThat(results).hasSize(1);
-        assertThat(results.getFirst().getCategory()).isEqualTo(Category.GROCERIES);
+        assertThat(results.getFirst().getCategory()).isEqualTo(GROCERIES);
     }
 
     // ── Specification: status filter ──────────────────────────────────────────
@@ -149,8 +137,8 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     @Test
     void shouldReturnFilteredTransactions_whenStatusSpecified() {
         // given
-        var pending   = save(new Transaction(testCard, "PendingMerchant",   bd("10"), "PLN", Category.OTHER));
-        var completed = save(new Transaction(testCard, "CompletedMerchant", bd("20"), "PLN", Category.OTHER));
+        var pending   = save(new Transaction(testCard, "PendingMerchant",   bd("10"), "PLN", OTHER));
+        var completed = save(new Transaction(testCard, "CompletedMerchant", bd("20"), "PLN", OTHER));
         em.flush();
 
         txRepo.findById(completed.getId()).orElseThrow().complete();
@@ -158,7 +146,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
         em.clear();
 
         var spec = TransactionSpecification.buildFilter(
-                testCard.getId(), null, TransactionStatus.COMPLETED, null, null, null, null);
+                testCard.getId(), null, COMPLETED, null, null, null, null);
 
         // when
         var results = txRepo.findAll(spec);
@@ -173,9 +161,9 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     @Test
     void shouldReturnFilteredTransactions_whenAmountRangeSpecified() {
         // given
-        save(new Transaction(testCard, "Cheap",      bd("10"),  "PLN", Category.OTHER));
-        save(new Transaction(testCard, "Medium",     bd("100"), "PLN", Category.OTHER));
-        save(new Transaction(testCard, "Expensive",  bd("500"), "PLN", Category.OTHER));
+        save(new Transaction(testCard, "Cheap",      bd("10"),  "PLN", OTHER));
+        save(new Transaction(testCard, "Medium",     bd("100"), "PLN", OTHER));
+        save(new Transaction(testCard, "Expensive",  bd("500"), "PLN", OTHER));
         em.flush();
         em.clear();
 
@@ -196,7 +184,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     void shouldReturnFilteredTransactions_whenDateRangeSpecified() {
         // given — transactions are created with @CreationTimestamp (now), so they all
         // fall in the same second; we filter with a future "from" to get an empty result
-        save(new Transaction(testCard, "OldTx", bd("50"), "PLN", Category.OTHER));
+        save(new Transaction(testCard, "OldTx", bd("50"), "PLN", OTHER));
         em.flush();
         em.clear();
 
@@ -217,14 +205,14 @@ class TransactionRepositoryTest extends RepositoryTestBase {
     void shouldReturnPagedResults_whenMultipleFiltersAndPaginationApplied() {
         // given — 3 GROCERIES, 1 DINING; we page GROCERIES with size=2
         for (int i = 1; i <= 3; i++) {
-            save(new Transaction(testCard, "Grocery #" + i, bd(String.valueOf(i * 10)), "PLN", Category.GROCERIES));
+            save(new Transaction(testCard, "Grocery #" + i, bd(String.valueOf(i * 10)), "PLN", GROCERIES));
         }
-        save(new Transaction(testCard, "Cafe", bd("25"), "PLN", Category.DINING));
+        save(new Transaction(testCard, "Cafe", bd("25"), "PLN", DINING));
         em.flush();
         em.clear();
 
         var spec     = TransactionSpecification.buildFilter(
-                testCard.getId(), Category.GROCERIES, null, null, null, null, null);
+                testCard.getId(), GROCERIES, null, null, null, null, null);
         var pageable = PageRequest.of(0, 2, Sort.by("amount").ascending());
 
         // when
@@ -234,7 +222,7 @@ class TransactionRepositoryTest extends RepositoryTestBase {
         assertThat(page.getTotalElements()).isEqualTo(3);
         assertThat(page.getContent()).hasSize(2);
         assertThat(page.getContent()).extracting(Transaction::getCategory)
-                .containsOnly(Category.GROCERIES);
+                .containsOnly(GROCERIES);
         // ascending sort by amount: first page should have the two cheapest
         assertThat(page.getContent().get(0).getAmount()).isEqualByComparingTo("10");
         assertThat(page.getContent().get(1).getAmount()).isEqualByComparingTo("20");

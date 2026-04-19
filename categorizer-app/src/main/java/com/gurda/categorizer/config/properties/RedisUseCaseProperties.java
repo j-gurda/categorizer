@@ -8,6 +8,5 @@ public record RedisUseCaseProperties(
         int maxTotal,
         int maxIdle,
         int minIdle,
-        Duration maxWait,
-        Duration categoryTtl
+        Duration maxWait
 ) {}

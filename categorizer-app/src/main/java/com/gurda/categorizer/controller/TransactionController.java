@@ -3,6 +3,7 @@ package com.gurda.categorizer.controller;
 import com.gurda.categorizer.api.request.CreateTransactionRequest;
 import com.gurda.categorizer.api.response.PagedResponse;
 import com.gurda.categorizer.api.response.TransactionResponse;
+import com.gurda.categorizer.service.TransactionService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -15,8 +16,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -25,22 +28,30 @@ import java.util.UUID;
 @RequestMapping("/api/v1/transactions")
 class TransactionController {
 
+    private final TransactionService transactionService;
+
+    TransactionController(TransactionService transactionService) {
+        this.transactionService = transactionService;
+    }
+
     /**
      * POST /api/v1/transactions
-     * <p>Executes the split-phase transaction flow:
-     * <ol>
-     *   <li>Pre-validation (read-only TX): card exists, ACTIVE, currency match, sufficient balance</li>
-     *   <li>Categorization (no TX): Redis cache lookup → OpenRouter AI → fallback OTHER</li>
-     *   <li>Persistence (short write TX): re-validate, update balance, insert transaction</li>
-     * </ol>
+     * Executes the split-phase flow:
+     * Phase 1 (read-only TX): card validation.
+     * Phase 2 (no TX): Redis cache + OpenRouter AI categorization.
+     * Phase 3 (write TX + retry): debit card, persist transaction.
      * The response includes {@code metadata.categorySource} — {@code AI}, {@code CACHE},
-     * or {@code FALLBACK} — to indicate how the category was resolved.
+     * or {@code FALLBACK}.
      */
     @PostMapping
     ResponseEntity<TransactionResponse> createTransaction(
             @Valid @RequestBody CreateTransactionRequest request) {
-        // TODO: delegate to TransactionService (split-phase coordinator)
-        return ResponseEntity.status(501).build();
+        TransactionResponse response = transactionService.createTransaction(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(response.id())
+                .toUri();
+        return ResponseEntity.created(location).body(response);
     }
 
     /**
@@ -48,15 +59,14 @@ class TransactionController {
      */
     @GetMapping("/{transactionId}")
     ResponseEntity<TransactionResponse> getTransaction(@PathVariable UUID transactionId) {
-        // TODO: delegate to TransactionService
-        return ResponseEntity.status(501).build();
+        return ResponseEntity.ok(transactionService.getTransaction(transactionId));
     }
 
     /**
      * GET /api/v1/transactions
-     * <p>{@code cardId} is required — avoids expensive cross-card full-table scans.
+     * {@code cardId} is required — avoids expensive cross-card full-table scans.
      * Optional filters: category, status, from, to, minAmount, maxAmount.
-     * Page size is capped at 100 to protect against runaway queries.
+     * Page size capped at 100.
      */
     @GetMapping
     ResponseEntity<PagedResponse<TransactionResponse>> listTransactions(
@@ -67,10 +77,10 @@ class TransactionController {
             @RequestParam(required = false) Instant to,
             @RequestParam(required = false) BigDecimal minAmount,
             @RequestParam(required = false) BigDecimal maxAmount,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0")  @Min(0)         int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(defaultValue = "createdAt,desc") String sort) {
-        // TODO: delegate to TransactionService
-        return ResponseEntity.status(501).build();
+            @RequestParam(defaultValue = "createdAt,desc")     String sort) {
+        return ResponseEntity.ok(transactionService.listTransactions(
+                cardId, category, status, from, to, minAmount, maxAmount, page, size, sort));
     }
 }

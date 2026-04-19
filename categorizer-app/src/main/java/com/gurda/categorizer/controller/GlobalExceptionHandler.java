@@ -2,6 +2,9 @@ package com.gurda.categorizer.controller;
 
 import com.gurda.categorizer.api.error.ErrorCode;
 import com.gurda.categorizer.exception.CategorizerException;
+
+import static com.gurda.categorizer.api.error.ErrorCode.INTERNAL_ERROR;
+import static com.gurda.categorizer.api.error.ErrorCode.INVALID_INPUT;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,7 +77,7 @@ class GlobalExceptionHandler {
                 .map(fe -> Map.of("field", fe.getField(), "message", String.valueOf(fe.getDefaultMessage())))
                 .toList();
 
-        ProblemDetail pd = buildProblemDetail(BAD_REQUEST, ErrorCode.INVALID_INPUT, detail, "Request validation failed");
+        ProblemDetail pd = buildProblemDetail(BAD_REQUEST, INVALID_INPUT, detail, "Request validation failed");
         pd.setProperty("violations", violations);
         return toResponseEntity(BAD_REQUEST, pd);
     }
@@ -90,7 +93,7 @@ class GlobalExceptionHandler {
                 .map(cv -> Map.of("field", cv.getPropertyPath().toString(), "message", cv.getMessage()))
                 .toList();
 
-        ProblemDetail pd = buildProblemDetail(BAD_REQUEST, ErrorCode.INVALID_INPUT, detail, "Request validation failed");
+        ProblemDetail pd = buildProblemDetail(BAD_REQUEST, INVALID_INPUT, detail, "Request validation failed");
         pd.setProperty("violations", violations);
         return toResponseEntity(BAD_REQUEST, pd);
     }
@@ -100,7 +103,7 @@ class GlobalExceptionHandler {
         log.error("Unexpected error", ex);
         ProblemDetail pd = buildProblemDetail(
                 INTERNAL_SERVER_ERROR,
-                ErrorCode.INTERNAL_ERROR,
+                INTERNAL_ERROR,
                 "An unexpected error occurred",
                 "Something went wrong. Please try again later.");
         return toResponseEntity(INTERNAL_SERVER_ERROR, pd);

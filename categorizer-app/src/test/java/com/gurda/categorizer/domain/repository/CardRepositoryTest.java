@@ -3,6 +3,9 @@ package com.gurda.categorizer.domain.repository;
 import com.gurda.categorizer.domain.entity.Card;
 import com.gurda.categorizer.domain.entity.User;
 import com.gurda.categorizer.domain.enums.CardStatus;
+
+import static com.gurda.categorizer.domain.enums.CardStatus.ACTIVE;
+import static com.gurda.categorizer.domain.enums.CardStatus.BLOCKED;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -110,7 +113,7 @@ class CardRepositoryTest extends RepositoryTestBase {
         // given
         var card = cardRepo.saveAndFlush(
                 new Card(testUser, "**** 7777", "PLN", BigDecimal.valueOf(300)));
-        assertThat(card.getStatus()).isEqualTo(CardStatus.ACTIVE);
+        assertThat(card.getStatus()).isEqualTo(ACTIVE);
 
         // when
         card.block();
@@ -119,6 +122,6 @@ class CardRepositoryTest extends RepositoryTestBase {
 
         // then
         var reloaded = cardRepo.findById(card.getId()).orElseThrow();
-        assertThat(reloaded.getStatus()).isEqualTo(CardStatus.BLOCKED);
+        assertThat(reloaded.getStatus()).isEqualTo(BLOCKED);
     }
 }

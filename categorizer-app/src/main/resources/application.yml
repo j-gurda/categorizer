@@ -86,6 +86,9 @@ app:
         response-timeout: PT5S
         connection-request-timeout: PT1S
 
+  categorization:
+    category-cache-ttl: ${CATEGORY_CACHE_TTL:PT24H}
+
   redis:
     clients:
       MERCHANT_CACHE:
@@ -95,7 +98,6 @@ app:
         max-idle: 64
         min-idle: 16
         max-wait: PT2S
-        category-ttl: PT24H
 
 ---
 spring:

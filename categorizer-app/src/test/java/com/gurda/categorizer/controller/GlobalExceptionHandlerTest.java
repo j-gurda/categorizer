@@ -2,6 +2,8 @@ package com.gurda.categorizer.controller;
 
 import com.gurda.categorizer.api.error.ErrorCode;
 import com.gurda.categorizer.exception.CategorizerException;
+
+import static com.gurda.categorizer.api.error.ErrorCode.*;
 import com.gurda.categorizer.exception.UserMessage;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -50,19 +52,19 @@ class GlobalExceptionHandlerTest {
 
     static Stream<Arguments> allErrorCodes() {
         return Stream.of(
-                Arguments.of(ErrorCode.INVALID_INPUT,           400),
-                Arguments.of(ErrorCode.CURRENCY_MISMATCH,       400),
-                Arguments.of(ErrorCode.INSUFFICIENT_FUNDS,      402),
-                Arguments.of(ErrorCode.USER_NOT_FOUND,          404),
-                Arguments.of(ErrorCode.CARD_NOT_FOUND,          404),
-                Arguments.of(ErrorCode.TRANSACTION_NOT_FOUND,   404),
-                Arguments.of(ErrorCode.USER_ALREADY_EXISTS,     409),
-                Arguments.of(ErrorCode.CARD_BLOCKED,            409),
-                Arguments.of(ErrorCode.CONCURRENT_MODIFICATION, 409),
-                Arguments.of(ErrorCode.INTERNAL_ERROR,          500),
-                Arguments.of(ErrorCode.AI_UNAVAILABLE,          503),
-                Arguments.of(ErrorCode.CACHE_UNAVAILABLE,       503),
-                Arguments.of(ErrorCode.DB_UNAVAILABLE,          503)
+                Arguments.of(INVALID_INPUT,           400),
+                Arguments.of(CURRENCY_MISMATCH,       400),
+                Arguments.of(INSUFFICIENT_FUNDS,      402),
+                Arguments.of(USER_NOT_FOUND,          404),
+                Arguments.of(CARD_NOT_FOUND,          404),
+                Arguments.of(TRANSACTION_NOT_FOUND,   404),
+                Arguments.of(USER_ALREADY_EXISTS,     409),
+                Arguments.of(CARD_BLOCKED,            409),
+                Arguments.of(CONCURRENT_MODIFICATION, 409),
+                Arguments.of(INTERNAL_ERROR,          500),
+                Arguments.of(AI_UNAVAILABLE,          503),
+                Arguments.of(CACHE_UNAVAILABLE,       503),
+                Arguments.of(DB_UNAVAILABLE,          503)
         );
     }
 
@@ -90,7 +92,7 @@ class GlobalExceptionHandlerTest {
     void shouldNotExposeTechnicalMessage_whenCategorizerExceptionThrown() {
         // given
         var ex = new CategorizerException(
-                ErrorCode.USER_NOT_FOUND,
+                USER_NOT_FOUND,
                 "SELECT * FROM users WHERE id = 42 returned 0 rows",
                 new UserMessage("User not found"));
 
@@ -111,7 +113,7 @@ class GlobalExceptionHandlerTest {
     void shouldUseExplicitUserMessage_whenUserMessageProvided() {
         // given
         var ex = new CategorizerException(
-                ErrorCode.CARD_NOT_FOUND,
+                CARD_NOT_FOUND,
                 "internal: card row missing",
                 new UserMessage("The requested card does not exist"));
 
@@ -128,7 +130,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void shouldDefaultToUnknownError_whenNoUserMessageProvided() {
         // given
-        var ex = new CategorizerException(ErrorCode.CARD_BLOCKED, "internal: card status = BLOCKED");
+        var ex = new CategorizerException(CARD_BLOCKED, "internal: card status = BLOCKED");
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
@@ -146,7 +148,7 @@ class GlobalExceptionHandlerTest {
     void shouldIncludeTimestampAndErrorCode_whenCategorizerExceptionThrown() {
         // given
         var ex = new CategorizerException(
-                ErrorCode.USER_NOT_FOUND, "not found", new UserMessage("User not found"));
+                USER_NOT_FOUND, "not found", new UserMessage("User not found"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
@@ -163,7 +165,7 @@ class GlobalExceptionHandlerTest {
         // given
         MDC.put("requestId", "trace-abc-123");
         var ex = new CategorizerException(
-                ErrorCode.USER_NOT_FOUND, "not found", new UserMessage("User not found"));
+                USER_NOT_FOUND, "not found", new UserMessage("User not found"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
@@ -177,7 +179,7 @@ class GlobalExceptionHandlerTest {
     void shouldFallbackToNone_whenRequestIdAbsentFromMdc() {
         // given  (MDC cleared by @AfterEach, so guaranteed absent)
         var ex = new CategorizerException(
-                ErrorCode.CARD_NOT_FOUND, "not found", new UserMessage("Card not found"));
+                CARD_NOT_FOUND, "not found", new UserMessage("Card not found"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);

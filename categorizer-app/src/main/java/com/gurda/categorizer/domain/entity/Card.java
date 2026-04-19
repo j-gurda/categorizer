@@ -1,6 +1,9 @@
 package com.gurda.categorizer.domain.entity;
 
 import com.gurda.categorizer.domain.enums.CardStatus;
+
+import static com.gurda.categorizer.domain.enums.CardStatus.ACTIVE;
+import static com.gurda.categorizer.domain.enums.CardStatus.BLOCKED;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -62,7 +65,7 @@ public class Card {
         this.cardNumberMasked = cardNumberMasked;
         this.currency         = currency;
         this.balance          = initialBalance;
-        this.status           = CardStatus.ACTIVE;
+        this.status           = ACTIVE;
     }
 
     // ── Domain mutations ──────────────────────────────────────────────────────
@@ -73,6 +76,6 @@ public class Card {
     }
 
     public void block() {
-        this.status = CardStatus.BLOCKED;
+        this.status = BLOCKED;
     }
 }
