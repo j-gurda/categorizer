@@ -1,0 +1,149 @@
+# =============================================================================
+# Smart Transaction Categorizer - Docker Compose
+# =============================================================================
+# Quick start:
+#   1. Build the JAR: mvn clean package -DskipTests
+#   2. Start services: docker compose up -d
+#   3. Check health: docker compose ps
+#   4. View logs: docker compose logs -f app
+#   5. Stop: docker compose down
+#
+# Production overrides:
+#   - Set OPENROUTER_API_KEY environment variable
+#   - Configure DB_URL, DB_USERNAME, DB_PASSWORD for external Postgres
+#   - Configure REDIS_HOST, REDIS_PORT for external Redis
+# =============================================================================
+
+services:
+  # ===========================================================================
+  # PostgreSQL 16 - Primary database
+  # ===========================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: categorizer-postgres
+    environment:
+      POSTGRES_DB: categorizer
+      POSTGRES_USER: categorizer
+      POSTGRES_PASSWORD: categorizer
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U categorizer -d categorizer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Redis 7 - Category cache
+  # ===========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: categorizer-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Application - Smart Transaction Categorizer
+  # ===========================================================================
+  app:
+    image: categorizer:latest
+    container_name: categorizer-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # Database connection (use internal Docker network)
+      DB_URL: jdbc:postgresql://postgres:5432/categorizer
+      DB_USERNAME: categorizer
+      DB_PASSWORD: categorizer
+      
+      # Redis connection
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      
+      # OpenRouter API (REQUIRED - set via .env or docker compose run)
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-changeme}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
+      
+      # Category cache TTL
+      CATEGORY_CACHE_TTL: PT24H
+      
+      # Spring profiles
+      SPRING_PROFILES_ACTIVE: ""
+      
+      # JVM options (override as needed)
+      SPRING_OPTS: ""
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dumps:/dumps
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Application Debug - With diagnostic tools and async-profiler
+  # ===========================================================================
+  # Uncomment to use. Requires capabilities for async-profiler:
+  #   docker compose --profile debug up -d
+  #
+  # app-debug:
+  #   image: categorizer:debug
+  #   container_name: categorizer-app-debug
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #   environment:
+  #     DB_URL: jdbc:postgresql://postgres:5432/categorizer
+  #     DB_USERNAME: categorizer
+  #     DB_PASSWORD: categorizer
+  #     REDIS_HOST: redis
+  #     REDIS_PORT: 6379
+  #     OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-changeme}
+  #   ports:
+  #     - "8080:8080"
+  #   volumes:
+  #     - ./dumps:/dumps
+  #   cap_add:
+  #     - SYS_ADMIN
+  #     - SYS_PTRACE
+  #   profiles:
+  #     - debug
+
+# =============================================================================
+# Volumes - Persistent storage
+# =============================================================================
+volumes:
+  pg_data:
+    driver: local
+  redis_data:
+    driver: local
+
+# =============================================================================
+# Networks - Default bridge network is created automatically
+# =============================================================================
+# All services communicate via the default bridge network.
+# Internal DNS resolves service names (postgres, redis) to container IPs.

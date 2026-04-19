@@ -1,0 +1,107 @@
+# =============================================================================
+# Smart Transaction Categorizer - Debug Dockerfile
+# =============================================================================
+# Extends production image with troubleshooting tools and async-profiler.
+#
+# WHY A DEBUG IMAGE?
+# ------------------
+# The production image is minimal for security and size (~180MB). It lacks
+# diagnostic tools needed for production troubleshooting. The debug image
+# includes:
+#   - curl, jq, net-tools, iproute2, procps, vim, bash for shell debugging
+#   - async-profiler for CPU/allocation profiling
+#   - Diagnostic scripts (heap-dump.sh, thread-dump.sh, profile-*.sh)
+#
+# USAGE:
+# ------
+# 1. Build the JAR locally:
+#      mvn clean package -DskipTests
+#
+# 2. Build the debug image:
+#      docker build -f Dockerfile.debug -t categorizer:debug .
+#
+# 3. Run with capabilities (required for async-profiler):
+#      docker run --cap-add=SYS_ADMIN --cap-add=SYS_PTRACE \
+#                 -p 8080:8080 -v ./dumps:/dumps categorizer:debug
+#
+# 4. Profile the application:
+#      docker exec <container> profile-cpu.sh 30
+#
+# WHY JDK (not JRE)?
+# ------------------
+# Amazon Corretto 25 doesn't provide a JRE-only Alpine image. We use the JDK
+# image which includes jcmd, jmap, and other tools needed for diagnostics.
+# The size impact is acceptable for a debug image (~180MB vs ~100MB for JRE).
+# =============================================================================
+
+FROM amazoncorretto:25-alpine3.22 AS runtime
+
+# Install diagnostic tools (not present in production image)
+RUN apk add --no-cache \
+    curl \
+    jq \
+    net-tools \
+    iproute2 \
+    procps \
+    vim \
+    tzdata \
+    bash
+
+# Create non-root user
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+# Create directories
+RUN mkdir -p /app /dumps /logs /opt/async-profiler && \
+    chown -R appuser:appgroup /app /dumps /logs /opt
+
+WORKDIR /app
+
+# Download and install async-profiler
+# async-profiler requires --cap-add=SYS_ADMIN --cap-add=SYS_PTRACE at runtime
+# because it uses perf_events for low-overhead sampling. Without these caps,
+# profiling will fail with "Perf events unavailable" error.
+ARG ASYNC_PROFILER_VERSION=4.0
+RUN curl -fsSL "https://github.com/async-profiler/async-profiler/releases/download/v${ASYNC_PROFILER_VERSION}/async-profiler-${ASYNC_PROFILER_VERSION}-linux-x64.tar.gz" \
+    | tar xz -C /opt/async-profiler --strip-components=1 && \
+    chown -R appuser:appgroup /opt/async-profiler
+
+# Copy the pre-built JAR
+COPY --chown=appuser:appgroup categorizer-app/target/categorizer-app-*.jar app.jar
+
+# Extract layered JAR for better Docker layer caching
+RUN java -Djarmode=layertools -jar app.jar extract --destination /app/extracted || \
+    mkdir -p /app/extracted && mv app.jar /app/extracted/
+
+# Copy diagnostic scripts (heap-dump.sh, thread-dump.sh, profile-*.sh)
+COPY --chown=appuser:appgroup scripts/ /usr/local/bin/
+RUN chmod +x /usr/local/bin/*.sh
+
+USER appuser
+
+# JVM flags for debug (includes extra diagnostics):
+# - NativeMemoryTracking: track native memory usage (jcmd 1 VM.native_memory)
+# - UnlockDiagnosticVMOptions + DebugNonSafepoints: better profiling accuracy
+ENV JAVA_OPTS="\
+-Xms512m \
+-Xmx512m \
+-XX:+UseG1GC \
+-XX:MaxGCPauseMillis=200 \
+-Xlog:gc*:file=/logs/gc.log:time,tags:filecount=5,filesize=10m \
+-XX:+HeapDumpOnOutOfMemoryError \
+-XX:HeapDumpPath=/dumps/ \
+-XX:+ExitOnOutOfMemoryError \
+-XX:NativeMemoryTracking=summary \
+-XX:+UnlockDiagnosticVMOptions \
+-XX:+DebugNonSafepoints \
+-Djava.security.egd=file:/dev/./urandom"
+
+ENV SPRING_PROFILES_ACTIVE=""
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+    CMD wget -q --spider http://localhost:8080/actuator/health/liveness || exit 1
+
+VOLUME ["/dumps", "/logs"]
+
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS $SPRING_OPTS -jar /app/extracted/app.jar"]
