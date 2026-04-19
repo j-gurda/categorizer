@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!--
+        Single STDOUT ConsoleAppender only — no file rotation, no async wrapper.
+        In containerised deployments log aggregation (e.g. Loki, CloudWatch) reads
+        from stdout, so file appenders add complexity without benefit.
+    -->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <!--
+                Pattern fields:
+                  %d{...}        – ISO-8601 timestamp with offset (UTC in containers)
+                  %-5level       – padded level (DEBUG, INFO, WARN, ERROR)
+                  [%t]           – thread name (will show virtual thread names, e.g. "virtual-1")
+                  %logger{36}    – logger class, truncated to 36 chars
+                  [%X{requestId:-}]  – MDC request ID, injected by MdcRequestFilter; '-' if absent
+                  [%X{errorCode:-}]  – MDC error code, injected by GlobalExceptionHandler; '-' if absent
+                  %msg%n         – application message + newline
+            -->
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%t] %logger{36} [rid=%X{requestId:-}] [err=%X{errorCode:-}] %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Root level: INFO in production; overridden to DEBUG via /actuator/loggers at runtime -->
+    <root level="INFO">
+        <appender-ref ref="STDOUT"/>
+    </root>
+
+    <!-- Reduce noise from framework internals -->
+    <logger name="org.hibernate.SQL"                         level="WARN"/>
+    <logger name="org.hibernate.orm.jdbc.bind"               level="WARN"/>
+    <logger name="com.zaxxer.hikari"                         level="INFO"/>
+    <logger name="org.flywaydb"                              level="INFO"/>
+    <logger name="org.apache.hc"                             level="WARN"/>
+
+    <!-- Application code: DEBUG available on demand via Actuator /loggers -->
+    <logger name="com.zilch.categorizer" level="INFO"/>
+
+</configuration>

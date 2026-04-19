@@ -1,0 +1,121 @@
+spring:
+  application:
+    name: smart-transaction-categorizer
+
+  threads:
+    virtual:
+      enabled: true         # Enables Project Loom virtual threads for Tomcat + async tasks.
+                            # JEP 491 (Java 24+) removes the pinning problem on synchronized,
+                            # making this safe without any additional configuration.
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  # ── Infrastructure auto-configuration is intentionally DISABLED ─────────────
+  # All DataSource, JPA, Redis, and Flyway beans are declared explicitly in
+  # config/* @Configuration classes. This keeps every infrastructure decision
+  # visible and avoids "magic" — important for operability and interview discussion.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
+server:
+  port: 8080
+  shutdown: graceful
+  tomcat:
+    # With virtual threads, Tomcat threads are mostly waiting on I/O — each one
+    # is a cheap VT rather than a platform thread. The default (200) is fine;
+    # we set it explicitly for clarity.
+    threads:
+      max: 200
+
+# ── Actuator / Management ────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - prometheus
+          - heapdump
+          - threaddump
+          - loggers
+          - metrics
+          - env
+          - configprops
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+# ── Application-level infrastructure configuration ───────────────────────────
+# Each key under `app.http-clients` and `app.redis` defines a named use case.
+# The corresponding @Configuration classes iterate over these maps to create
+# a dedicated connection pool + RestClient / RedisTemplate per use case.
+# Adding a new external HTTP service or cache namespace requires only a new
+# YAML entry — no Java code changes.
+app:
+
+  http-clients:
+    open-router:
+      base-url: ${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
+      api-key: ${OPENROUTER_API_KEY:changeme}
+      model: ${OPENROUTER_MODEL:openai/gpt-4o-mini}
+      # Connection pool sizing: sized for high VT concurrency.
+      # VTs block cheaply, so more concurrent requests are possible.
+      max-total: 100
+      max-per-route: 50
+      # Timeouts (ISO-8601 duration)
+      connect-timeout: PT1S
+      response-timeout: PT5S
+      connection-request-timeout: PT1S
+
+  redis:
+    merchant-cache:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Pool sizing: large enough to absorb bursts of parallel VT requests.
+      # blockWhenExhausted=true + maxWait prevents silent queue build-up.
+      max-total: 128
+      max-idle: 64
+      min-idle: 16
+      max-wait: PT2S
+      # Cache TTL for merchant→category mappings
+      category-ttl: PT24H
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/categorizer}
+    username: ${DB_USERNAME:categorizer}
+    password: ${DB_PASSWORD:categorizer}
+    # HikariCP tuning
+    maximum-pool-size: 50
+    minimum-idle: 10
+    connection-timeout: PT2S
+    idle-timeout: PT10M
+    max-lifetime: PT30M
+    leak-detection-threshold: PT30S
+
+---
+# ── Test profile ─────────────────────────────────────────────────────────────
+# Testcontainers overrides DB_URL, REDIS_HOST/PORT, and OPENROUTER_BASE_URL
+# at runtime, so no static values are needed here. This profile just tags
+# the active environment for log filtering.
+spring:
+  config:
+    activate:
+      on-profile: test
