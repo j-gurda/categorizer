@@ -28,7 +28,7 @@ CREATE TABLE transactions (
     card_id       UUID           NOT NULL,
     merchant_name VARCHAR(200)   NOT NULL,
     amount        NUMERIC(19, 2) NOT NULL,
-    currency      CHAR(3)        NOT NULL,
+    currency      VARCHAR(3)     NOT NULL,
     category      VARCHAR(20)    NOT NULL DEFAULT 'OTHER',
     status        VARCHAR(16)    NOT NULL DEFAULT 'PENDING',
     created_at    TIMESTAMPTZ    NOT NULL DEFAULT now(),

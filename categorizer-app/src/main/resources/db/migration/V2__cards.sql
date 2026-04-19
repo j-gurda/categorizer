@@ -21,7 +21,7 @@ CREATE TABLE cards (
     card_number_masked VARCHAR(24)    NOT NULL,
     status             VARCHAR(16)    NOT NULL DEFAULT 'ACTIVE',
     balance            NUMERIC(19, 2) NOT NULL DEFAULT 0.00,
-    currency           CHAR(3)        NOT NULL,
+    currency           VARCHAR(3)     NOT NULL,
     version            BIGINT         NOT NULL DEFAULT 0,
     created_at         TIMESTAMPTZ    NOT NULL DEFAULT now(),
 

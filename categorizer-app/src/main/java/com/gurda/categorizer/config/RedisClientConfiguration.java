@@ -2,7 +2,6 @@ package com.gurda.categorizer.config;
 
 import com.gurda.categorizer.config.properties.RedisClientsProperties;
 import com.gurda.categorizer.config.properties.RedisUseCaseProperties;
-import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
