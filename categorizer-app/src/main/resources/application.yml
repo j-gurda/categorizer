@@ -72,12 +72,14 @@ management:
 # Adding a new external service or cache namespace requires only a new YAML entry.
 app:
 
+  openrouter:
+    api-key: ${OPENROUTER_API_KEY:changeme}
+    model: ${OPENROUTER_MODEL:openai/gpt-4o-mini}
+
   http-clients:
     clients:
-      open-router:
+      OPEN_ROUTER:
         base-url: ${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
-        api-key: ${OPENROUTER_API_KEY:changeme}
-        model: ${OPENROUTER_MODEL:openai/gpt-4o-mini}
         max-total: 100
         max-per-route: 50
         connect-timeout: PT1S
@@ -86,7 +88,7 @@ app:
 
   redis:
     clients:
-      merchant-cache:
+      MERCHANT_CACHE:
         host: ${REDIS_HOST:localhost}
         port: ${REDIS_PORT:6379}
         max-total: 128
