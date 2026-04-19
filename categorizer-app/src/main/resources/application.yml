@@ -39,25 +39,13 @@ server:
     threads:
       virtual:
         enabled: true
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include:
-          - health
-          - prometheus
-          - heapdump
-          - threaddump
-          - loggers
-          - metrics
-          - env
-          - configprops
-  endpoint:
-    health:
-      show-details: always
-      probes:
-        enabled: true
+    accesslog:
+      enabled: true
+      directory: logs
+      prefix: access_log
+      suffix: .log
+      pattern: "%h %l %u %t \"%r\" %s %D %b"
+      rotate: true
   health:
     livenessstate:
       enabled: true
