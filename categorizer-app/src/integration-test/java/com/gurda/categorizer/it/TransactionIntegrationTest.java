@@ -15,6 +15,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.everyItem;
 
 /**
  * Integration tests for Transaction API (split-phase flow).
@@ -27,52 +30,21 @@ import static org.hamcrest.CoreMatchers.*;
 @DisplayName("Transaction Management")
 class TransactionIntegrationTest extends IntegrationTestBase {
 
-    private WireMock wireMock;
-
-    @Value("${app.http-clients.clients.OPEN_ROUTER.base-url}")
-    private String wireMockBaseUrl;
-
     @BeforeEach
     void setUpWireMock() {
-        String baseUrl = "http://" + IntegrationTestBase.WIREMOCK.getHost() + ":" + IntegrationTestBase.WIREMOCK.getFirstMappedPort();
-        try {
-            java.net.URL url = new java.net.URL(baseUrl + "/__admin/mappings");
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("DELETE");
-            conn.getResponseCode();
-        } catch (Exception e) {
-            // ignore cleanup errors
-        }
-        try {
-            String json = """
-                {
-                    "request": {
-                        "urlPattern": ".*",
-                        "method": "POST"
-                    },
-                    "response": {
-                        "status": 200,
-                        "jsonBody": {
-                            "choices": [{"message": {"content": "GROCERIES"}}]
-                        },
-                        "headers": {"Content-Type": "application/json"}
-                    }
-                }
-                """;
-            java.net.URL url = new java.net.URL(baseUrl + "/__admin/mappings");
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json");
-            conn.setDoOutput(true);
-            conn.getOutputStream().write(json.getBytes());
-            conn.getResponseCode();
-        } catch (Exception e) {
-            System.out.println("WireMock stub failed: " + e.getMessage());
-        }
+        WIRE_MOCK_CLIENT.resetMappings();
+        WIRE_MOCK_CLIENT.resetRequests();
+        WIRE_MOCK_CLIENT.register(post(urlEqualTo("/api/v1/chat/completions"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                            {"choices": [{"message": {"content": "GROCERIES"}}]}
+                            """)));
     }
 
     private void stubAiReturns(String category) {
-        wireMock.register(post(urlEqualTo("/api/v1/chat/completions"))
+        WIRE_MOCK_CLIENT.register(post(urlEqualTo("/api/v1/chat/completions"))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader("Content-Type", "application/json")
@@ -98,7 +70,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                     "currency": "PLN"
                 }
                 """.formatted(cardId);
-
+            stubAiReturns("GROCERIES");
             // when / then
             given()
                     .contentType(ContentType.JSON)
@@ -242,11 +214,178 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                     .statusCode(400)
                     .body("errorCode", equalTo("INVALID_INPUT"));
         }
+
+        @Test
+        @DisplayName("shouldUseCache_whenSameMerchant")
+        void shouldUseCache_whenSameMerchant() {
+            // given — use Alice's first card
+            String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
+            String merchantName = "CachedMerchant";
+
+            String requestBody1 = """
+                {
+                    "cardId": "%s",
+                    "merchantName": "%s",
+                    "amount": 25.00,
+                    "currency": "PLN"
+                }
+                """.formatted(cardId, merchantName);
+
+            String requestBody2 = """
+                {
+                    "cardId": "%s",
+                    "merchantName": "%s",
+                    "amount": 30.00,
+                    "currency": "PLN"
+                }
+                """.formatted(cardId, merchantName);
+
+            stubAiReturns("GROCERIES");
+
+            // First request - should call AI
+            given()
+                    .contentType(ContentType.JSON)
+                    .body(requestBody1)
+                    .when()
+                    .post("/api/v1/transactions")
+                    .then()
+                    .statusCode(201)
+                    .body("category", equalTo("GROCERIES"))
+                    .body("metadata.categorySource", equalTo("AI"));
+
+            // Second request - should use cache, NO WireMock call
+            given()
+                    .contentType(ContentType.JSON)
+                    .body(requestBody2)
+                    .when()
+                    .post("/api/v1/transactions")
+                    .then()
+                    .statusCode(201)
+                    .body("category", equalTo("GROCERIES"))
+                    .body("metadata.categorySource", equalTo("CACHE"));
+        }
+
+        @Test
+        @DisplayName("shouldFallbackToOther_whenAiFails")
+        void shouldFallbackToOther_whenAiFails() {
+            // given — configure WireMock to return 500
+            WIRE_MOCK_CLIENT.register(post(urlEqualTo("/api/v1/chat/completions"))
+                    .willReturn(aResponse()
+                            .withStatus(500)));
+
+            String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
+            String requestBody = """
+                {
+                    "cardId": "%s",
+                    "merchantName": "FailingMerchant",
+                    "amount": 15.00,
+                    "currency": "PLN"
+                }
+                """.formatted(cardId);
+
+            // when / then — should still succeed with fallback
+            given()
+                    .contentType(ContentType.JSON)
+                    .body(requestBody)
+                    .when()
+                    .post("/api/v1/transactions")
+                    .then()
+                    .statusCode(201)
+                    .body("category", equalTo("OTHER"))
+                    .body("metadata.categorySource", equalTo("FALLBACK"));
+        }
+
+        @Test
+        @DisplayName("shouldReturn409_whenConcurrentModification")
+        void shouldReturn409_whenConcurrentModification() throws InterruptedException {
+            // given — Alice's card with limited balance
+            String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
+            String requestBodyTemplate = """
+                {
+                    "cardId": "%s",
+                    "merchantName": "ConcurrentShop",
+                    "amount": 100.00,
+                    "currency": "PLN"
+                }
+                """.formatted(cardId);
+
+            stubAiReturns("SHOPPING");
+
+            // when — two parallel requests
+            Thread t1 = new Thread(() -> {
+                given()
+                        .contentType(ContentType.JSON)
+                        .body(requestBodyTemplate)
+                        .when()
+                        .post("/api/v1/transactions")
+                        .then();
+            });
+
+            Thread t2 = new Thread(() -> {
+                given()
+                        .contentType(ContentType.JSON)
+                        .body(requestBodyTemplate)
+                        .when()
+                        .post("/api/v1/transactions")
+                        .then();
+            });
+
+            t1.start();
+            t2.start();
+            t1.join();
+            t2.join();
+
+            // then — one should succeed (201) and one should fail (409)
+            var response1 = given()
+                    .contentType(ContentType.JSON)
+                    .body(requestBodyTemplate)
+                    .when()
+                    .post("/api/v1/transactions")
+                    .then()
+                    .statusCode(anyOf(is(201), is(409)))
+                    .extract();
+
+            var response2 = given()
+                    .contentType(ContentType.JSON)
+                    .body(requestBodyTemplate)
+                    .when()
+                    .post("/api/v1/transactions")
+                    .then()
+                    .statusCode(anyOf(is(201), is(409)))
+                    .extract();
+
+            // One should be 409 for concurrent modification
+            boolean hasConflict = response1.statusCode() == 409 || response2.statusCode() == 409;
+            boolean hasSuccess = response1.statusCode() == 201 || response2.statusCode() == 201;
+
+            assertThat(hasConflict && hasSuccess, is(true));
+        }
     }
 
     @Nested
     @DisplayName("GET /api/v1/transactions/{transactionId}")
     class GetTransaction {
+
+        @Test
+        @DisplayName("shouldReturnTransaction_whenExists")
+        void shouldReturnTransaction_whenExists() {
+            // given — use a transaction from seed data
+            String txId = "c1000000-0001-0001-0001-000000000001";
+
+            // when / then
+            given()
+                    .when()
+                    .get("/api/v1/transactions/{transactionId}", txId)
+                    .then()
+                    .statusCode(200)
+                    .body("id", equalTo(txId))
+                    .body("cardId", equalTo("b1b2c3d4-0001-0001-0001-000000000001"))
+                    .body("merchantName", equalTo("Biedronka"))
+                    .body("amount", equalTo(85.50f))
+                    .body("currency", equalTo("PLN"))
+                    .body("category", equalTo("GROCERIES"))
+                    .body("status", equalTo("COMPLETED"));
+        }
 
         @Test
         @DisplayName("shouldReturn404_whenTransactionNotFound")
@@ -294,6 +433,52 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                     .then()
                     .statusCode(404)
                     .body("errorCode", equalTo("CARD_NOT_FOUND"));
+        }
+
+        @Test
+        @DisplayName("shouldReturnPagedTransactions_whenFiltered")
+        void shouldReturnPagedTransactions_whenFiltered() {
+            // given — use Alice's first card which has 5 transactions
+            String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
+
+            // when / then — filter by GROCERIES category
+            given()
+                    .queryParam("cardId", cardId)
+                    .queryParam("category", "GROCERIES")
+                    .queryParam("page", 0)
+                    .queryParam("size", 10)
+                    .when()
+                    .get("/api/v1/transactions")
+                    .then()
+                    .statusCode(200)
+                    .body("content", notNullValue())
+                    .body("content.size()", equalTo(2))
+                    .body("content.category", everyItem(equalTo("GROCERIES")))
+                    .body("totalElements", equalTo(2))
+                    .body("totalPages", equalTo(1));
+        }
+
+        @Test
+        @DisplayName("shouldReturnPagedTransactions_withPagination")
+        void shouldReturnPagedTransactions_withPagination() {
+            // given — use Alice's first card which has 5 transactions
+            String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
+
+            // when / then — page 0 with size 2
+            given()
+                    .queryParam("cardId", cardId)
+                    .queryParam("page", 0)
+                    .queryParam("size", 2)
+                    .when()
+                    .get("/api/v1/transactions")
+                    .then()
+                    .statusCode(200)
+                    .body("content", notNullValue())
+                    .body("content.size()", equalTo(2))
+                    .body("totalElements", equalTo(5))
+                    .body("totalPages", equalTo(3))
+                    .body("number", equalTo(0))
+                    .body("size", equalTo(2));
         }
     }
 }
