@@ -35,6 +35,6 @@
     <logger name="org.apache.hc"                             level="WARN"/>
 
     <!-- Application code: DEBUG available on demand via Actuator /loggers -->
-    <logger name="com.zilch.categorizer" level="INFO"/>
+    <logger name="com.gurda.categorizer" level="INFO"/>
 
 </configuration>

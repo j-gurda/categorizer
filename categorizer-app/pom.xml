@@ -36,17 +36,6 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-            <exclusions>
-                <!-- Exclude Lettuce; we use Jedis for VT-friendly blocking pooling -->
-                <exclusion>
-                    <groupId>io.lettuce</groupId>
-                    <artifactId>lettuce-core</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
@@ -76,6 +65,13 @@
         </dependency>
 
         <!-- ==================== Redis (Jedis + Pool) ==================== -->
+        <!--
+            Using Jedis directly rather than spring-boot-starter-data-redis.
+            Spring Data Redis auto-config and RedisTemplate are not needed;
+            CategorizationService interacts with JedisPool directly, which gives
+            explicit connection borrowing semantics that are easy to reason about
+            under virtual threads.
+        -->
         <dependency>
             <groupId>redis.clients</groupId>
             <artifactId>jedis</artifactId>
