@@ -16,6 +16,7 @@ import com.gurda.categorizer.domain.specification.TransactionSpecification;
 import com.gurda.categorizer.exception.CategorizerException;
 import com.gurda.categorizer.exception.UserMessage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -42,6 +43,7 @@ import java.util.UUID;
  *       that re-validates before committing.</li>
  * </ul>
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TransactionService {
@@ -67,6 +69,10 @@ public class TransactionService {
                 request.cardId(), request.merchantName(),
                 request.amount(), request.currency(),
                 result.category());
+
+        log.info("Transaction created: id={}, cardId={}, merchant={}, amount={}, category={}, source={}",
+                transaction.getId(), request.cardId(), request.merchantName(),
+                request.amount(), result.category(), result.source());
 
         return toResponse(transaction, result.source());
     }
