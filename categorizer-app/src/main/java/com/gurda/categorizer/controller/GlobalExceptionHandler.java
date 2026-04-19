@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 
 import java.time.Instant;
 import java.util.List;
@@ -124,5 +125,13 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(status)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(pd);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    ResponseEntity<ProblemDetail> handleMissingParameter(MissingServletRequestParameterException ex) {
+
+        // TODO We should not pass ex.getMessage to the ProblemDetails - never
+        return toResponseEntity(BAD_REQUEST, buildProblemDetail(
+                BAD_REQUEST, INVALID_INPUT, ex.getMessage(), "Missing required parameter"));
     }
 }
