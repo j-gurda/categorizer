@@ -1,4 +1,4 @@
-package com.zilch.categorizer.api.request;
+package com.gurda.categorizer.api.request;
 
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;

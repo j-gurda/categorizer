@@ -1,8 +1,8 @@
-package com.zilch.categorizer.controller;
+package com.gurda.categorizer.controller;
 
-import com.zilch.categorizer.api.request.CreateTransactionRequest;
-import com.zilch.categorizer.api.response.PagedResponse;
-import com.zilch.categorizer.api.response.TransactionResponse;
+import com.gurda.categorizer.api.request.CreateTransactionRequest;
+import com.gurda.categorizer.api.response.PagedResponse;
+import com.gurda.categorizer.api.response.TransactionResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

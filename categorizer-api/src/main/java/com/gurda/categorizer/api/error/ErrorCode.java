@@ -1,4 +1,4 @@
-package com.zilch.categorizer.api.error;
+package com.gurda.categorizer.api.error;
 
 /**
  * Exhaustive list of application-level error codes.

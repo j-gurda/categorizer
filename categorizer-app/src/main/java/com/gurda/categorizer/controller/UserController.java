@@ -1,8 +1,8 @@
-package com.zilch.categorizer.controller;
+package com.gurda.categorizer.controller;
 
-import com.zilch.categorizer.api.request.CreateUserRequest;
-import com.zilch.categorizer.api.response.SpendingSummaryResponse;
-import com.zilch.categorizer.api.response.UserResponse;
+import com.gurda.categorizer.api.request.CreateUserRequest;
+import com.gurda.categorizer.api.response.SpendingSummaryResponse;
+import com.gurda.categorizer.api.response.UserResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -1,4 +1,4 @@
-package com.zilch.categorizer;
+package com.gurda.categorizer;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

@@ -1,7 +1,7 @@
-package com.zilch.categorizer.controller;
+package com.gurda.categorizer.controller;
 
-import com.zilch.categorizer.api.request.CreateCardRequest;
-import com.zilch.categorizer.api.response.CardResponse;
+import com.gurda.categorizer.api.request.CreateCardRequest;
+import com.gurda.categorizer.api.response.CardResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -1,4 +1,4 @@
-package com.zilch.categorizer.api.response;
+package com.gurda.categorizer.api.response;
 
 import java.time.Instant;
 import java.util.UUID;
