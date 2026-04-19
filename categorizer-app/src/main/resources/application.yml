@@ -46,6 +46,25 @@ server:
       suffix: .log
       pattern: "%h %l %u %t \"%r\" %s %D %b"
       rotate: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - prometheus
+          - heapdump
+          - threaddump
+          - loggers
+          - metrics
+          - env
+          - configprops
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
   health:
     livenessstate:
       enabled: true
