@@ -160,6 +160,7 @@ class GlobalExceptionHandlerTest {
         assertThat(pd.getProperties()).containsEntry("errorCode", "USER_NOT_FOUND");
     }
 
+    // TODO - refactor test names to shouldSomethingWhenSomething (without _)
     @Test
     void shouldIncludeRequestId_whenMdcContainsRequestId() {
         // given

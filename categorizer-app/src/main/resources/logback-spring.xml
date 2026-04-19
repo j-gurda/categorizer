@@ -3,7 +3,7 @@
 
     <!--
         Single STDOUT ConsoleAppender only — no file rotation, no async wrapper.
-        In containerised deployments log aggregation (e.g. Loki, CloudWatch) reads
+        In containerized deployments log aggregation (e.g. Loki, CloudWatch) reads
         from stdout, so file appenders add complexity without benefit.
     -->
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">

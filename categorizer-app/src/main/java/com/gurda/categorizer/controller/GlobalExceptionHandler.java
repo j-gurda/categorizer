@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 
 import java.time.Instant;
@@ -129,9 +130,16 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     ResponseEntity<ProblemDetail> handleMissingParameter(MissingServletRequestParameterException ex) {
-
-        // TODO We should not pass ex.getMessage to the ProblemDetails - never
+        String detail = "Missing required parameter: " + ex.getParameterName();
+        log.warn("Missing parameter: {}", ex.getParameterName());
         return toResponseEntity(BAD_REQUEST, buildProblemDetail(
-                BAD_REQUEST, INVALID_INPUT, ex.getMessage(), "Missing required parameter"));
+                BAD_REQUEST, INVALID_INPUT, detail, "Missing required parameter"));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ProblemDetail> handleMessageNotReadable(HttpMessageNotReadableException ex) {
+        log.warn("Malformed request body: {}", ex.getMessage());
+        return toResponseEntity(BAD_REQUEST, buildProblemDetail(
+                BAD_REQUEST, INVALID_INPUT, "Malformed JSON request body", "Invalid request body"));
     }
 }

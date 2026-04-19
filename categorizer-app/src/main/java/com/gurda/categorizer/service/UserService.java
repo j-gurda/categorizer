@@ -2,6 +2,7 @@ package com.gurda.categorizer.service;
 
 import com.gurda.categorizer.api.request.CreateUserRequest;
 
+import static com.gurda.categorizer.api.error.ErrorCode.INVALID_INPUT;
 import static com.gurda.categorizer.api.error.ErrorCode.USER_ALREADY_EXISTS;
 import static com.gurda.categorizer.api.error.ErrorCode.USER_NOT_FOUND;
 import com.gurda.categorizer.api.response.CategoryBreakdown;
@@ -75,8 +76,27 @@ public class UserService {
             );
         }
 
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new CategorizerException(
+                    INVALID_INPUT,
+                    "Date range invalid: 'from' must be before 'to'",
+                    new UserMessage("Invalid date range. 'from' must be before 'to'.")
+            );
+        }
+
         List<Transaction> transactions =
-                transactionRepository.findCompletedByUserIdInRange(userId, from, to, currency);
+                transactionRepository.findCompletedByUserIdInRange(userId, currency);
+
+        if (from != null || to != null) {
+            transactions = transactions.stream()
+                    .filter(t -> {
+                        Instant created = t.getCreatedAt();
+                        boolean afterFrom = from == null || !created.isBefore(from);
+                        boolean beforeTo = to == null || !created.isAfter(to);
+                        return afterFrom && beforeTo;
+                    })
+                    .toList();
+        }
 
         Map<Category, BigDecimal> totals = transactions.stream()
                 .collect(Collectors.groupingBy(

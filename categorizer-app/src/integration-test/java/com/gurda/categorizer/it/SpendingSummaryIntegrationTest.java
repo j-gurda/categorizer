@@ -43,7 +43,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
                     .statusCode(200)
                     .body("userId", equalTo(userId))
                     .body("currency", equalTo("PLN"))
-                    .body("totalAmount", notNullValue())
+                    .body("totalSpent", notNullValue())
                     .body("breakdown", notNullValue())
                     .body("breakdown.size()", greaterThan(0));
         }
@@ -77,7 +77,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
                     .statusCode(200)
                     .body("userId", equalTo(userId))
                     .body("currency", equalTo("PLN"))
-                    .body("totalAmount", equalTo(0.0f))
+                    .body("totalSpent", equalTo(0))
                     .body("breakdown", hasSize(0));
         }
 
@@ -100,7 +100,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
                     .then()
                     .statusCode(200)
                     .body("userId", equalTo(userId))
-                    .body("totalAmount", greaterThan(0.0f))
+                    .body("totalSpent", greaterThan(0.0f))
                     .body("breakdown", notNullValue());
         }
 
@@ -153,7 +153,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
                     .statusCode(200)
                     .body("breakdown", notNullValue())
                     .body("breakdown.category", everyItem(notNullValue()))
-                    .body("breakdown.totalAmount", everyItem(greaterThanOrEqualTo(0.0f)))
+                    .body("breakdown.total", everyItem(greaterThanOrEqualTo(0.0f)))
                     .body("breakdown.percentage", everyItem(greaterThanOrEqualTo(0.0f)));
         }
     }

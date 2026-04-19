@@ -113,7 +113,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         when(userRepository.existsById(userId)).thenReturn(true);
         when(transactionRepository.findCompletedByUserIdInRange(
-                any(), any(), any(), any())).thenReturn(List.of());
+                any(), any())).thenReturn(List.of());
 
         // when
         SpendingSummaryResponse summary =
@@ -134,7 +134,7 @@ class UserServiceTest {
         Transaction t1 = buildTransaction(GROCERIES, new BigDecimal("80.00"), "PLN");
         Transaction t2 = buildTransaction(DINING,    new BigDecimal("20.00"), "PLN");
         when(transactionRepository.findCompletedByUserIdInRange(
-                any(), any(), any(), any())).thenReturn(List.of(t1, t2));
+                any(), any())).thenReturn(List.of(t1, t2));
 
         // when
         SpendingSummaryResponse summary =

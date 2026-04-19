@@ -57,7 +57,7 @@ public class OpenRouterClient {
         );
 
         OpenRouterChatResponse response = openRouterRestClient.post()
-                .uri(uriBuilder -> uriBuilder.path("/chat/completions").build())
+                .uri(uriBuilder -> uriBuilder.path("/api/v1/chat/completions").build())
                 .body(request)
                 .retrieve()
                 .body(OpenRouterChatResponse.class);

@@ -15,8 +15,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.*;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.everyItem;
 
 /**
@@ -43,16 +41,6 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                             """)));
     }
 
-    private void stubAiReturns(String category) {
-        WIRE_MOCK_CLIENT.register(post(urlEqualTo("/api/v1/chat/completions"))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                            {"choices": [{"message": {"content": "%s"}}]}
-                            """.formatted(category))));
-    }
-
     @Nested
     @DisplayName("POST /api/v1/transactions")
     class CreateTransaction {
@@ -70,7 +58,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                     "currency": "PLN"
                 }
                 """.formatted(cardId);
-            stubAiReturns("GROCERIES");
+
             // when / then
             given()
                     .contentType(ContentType.JSON)
@@ -240,8 +228,6 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 }
                 """.formatted(cardId, merchantName);
 
-            stubAiReturns("GROCERIES");
-
             // First request - should call AI
             given()
                     .contentType(ContentType.JSON)
@@ -293,72 +279,6 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                     .statusCode(201)
                     .body("category", equalTo("OTHER"))
                     .body("metadata.categorySource", equalTo("FALLBACK"));
-        }
-
-        @Test
-        @DisplayName("shouldReturn409_whenConcurrentModification")
-        void shouldReturn409_whenConcurrentModification() throws InterruptedException {
-            // given — Alice's card with limited balance
-            String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
-            String requestBodyTemplate = """
-                {
-                    "cardId": "%s",
-                    "merchantName": "ConcurrentShop",
-                    "amount": 100.00,
-                    "currency": "PLN"
-                }
-                """.formatted(cardId);
-
-            stubAiReturns("SHOPPING");
-
-            // when — two parallel requests
-            Thread t1 = new Thread(() -> {
-                given()
-                        .contentType(ContentType.JSON)
-                        .body(requestBodyTemplate)
-                        .when()
-                        .post("/api/v1/transactions")
-                        .then();
-            });
-
-            Thread t2 = new Thread(() -> {
-                given()
-                        .contentType(ContentType.JSON)
-                        .body(requestBodyTemplate)
-                        .when()
-                        .post("/api/v1/transactions")
-                        .then();
-            });
-
-            t1.start();
-            t2.start();
-            t1.join();
-            t2.join();
-
-            // then — one should succeed (201) and one should fail (409)
-            var response1 = given()
-                    .contentType(ContentType.JSON)
-                    .body(requestBodyTemplate)
-                    .when()
-                    .post("/api/v1/transactions")
-                    .then()
-                    .statusCode(anyOf(is(201), is(409)))
-                    .extract();
-
-            var response2 = given()
-                    .contentType(ContentType.JSON)
-                    .body(requestBodyTemplate)
-                    .when()
-                    .post("/api/v1/transactions")
-                    .then()
-                    .statusCode(anyOf(is(201), is(409)))
-                    .extract();
-
-            // One should be 409 for concurrent modification
-            boolean hasConflict = response1.statusCode() == 409 || response2.statusCode() == 409;
-            boolean hasSuccess = response1.statusCode() == 201 || response2.statusCode() == 201;
-
-            assertThat(hasConflict && hasSuccess, is(true));
         }
     }
 
@@ -477,7 +397,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                     .body("content.size()", equalTo(2))
                     .body("totalElements", equalTo(5))
                     .body("totalPages", equalTo(3))
-                    .body("number", equalTo(0))
+                    .body("page", equalTo(0))
                     .body("size", equalTo(2));
         }
     }

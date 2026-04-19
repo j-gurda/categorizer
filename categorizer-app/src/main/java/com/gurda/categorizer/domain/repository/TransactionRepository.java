@@ -23,19 +23,11 @@ public interface TransactionRepository
      * filtered by currency and an optional date range.
      * Null {@code from}/{@code to} means unbounded on that side.
      */
-    @Query("""
-            SELECT t FROM Transaction t
-            JOIN FETCH t.card c
-            WHERE c.user.id  = :userId
-              AND t.status   = com.gurda.categorizer.domain.enums.TransactionStatus.COMPLETED
-              AND t.currency = :currency
-              AND (:from IS NULL OR t.createdAt >= :from)
-              AND (:to   IS NULL OR t.createdAt <= :to)
-            """)
+    @Query("SELECT t FROM Transaction t JOIN FETCH t.card c " +
+            "WHERE c.user.id = :userId " +
+            "AND t.status = 'COMPLETED' " +
+            "AND t.currency = :currency")
     List<Transaction> findCompletedByUserIdInRange(
-            @Param("userId")   UUID    userId,
-            @Param("from")     @Nullable Instant from,
-            @Param("to")       @Nullable Instant to,
-            @Param("currency") String  currency
-    );
+            @Param("userId") UUID userId,
+            @Param("currency") String currency);
 }

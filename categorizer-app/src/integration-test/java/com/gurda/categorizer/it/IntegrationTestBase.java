@@ -1,6 +1,7 @@
 package com.gurda.categorizer.it;
 
 import com.gurda.categorizer.CategorizerApplication;
+import com.github.tomakehurst.wiremock.client.WireMock;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -50,10 +51,17 @@ abstract class IntegrationTestBase {
             .withNetworkAliases("wiremock")
             .withExposedPorts(8080);
 
+    static WireMock WIRE_MOCK_CLIENT;
+
     static {
         POSTGRES.start();
         REDIS.start();
         WIREMOCK.start();
+        WIRE_MOCK_CLIENT = new WireMock(WIREMOCK.getHost(), WIREMOCK.getFirstMappedPort());
+    }
+
+    static void resetWireMock() {
+        WIRE_MOCK_CLIENT.reset();
     }
 
     @DynamicPropertySource
@@ -61,10 +69,11 @@ abstract class IntegrationTestBase {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.data.redis.host", REDIS::getHost);
-        registry.add("spring.data.redis.port", REDIS::getFirstMappedPort);
         // Override OpenRouter base URL to point to WireMock container
         registry.add("app.http-clients.clients.OPEN_ROUTER.base-url", () -> "http://" + WIREMOCK.getHost() + ":" + WIREMOCK.getFirstMappedPort());
+        // Override Redis for merchant cache - uses custom app.redis.clients.MERCHANT_CACHE config
+        registry.add("app.redis.clients.MERCHANT_CACHE.host", REDIS::getHost);
+        registry.add("app.redis.clients.MERCHANT_CACHE.port", REDIS::getFirstMappedPort);
     }
 
     @BeforeEach
