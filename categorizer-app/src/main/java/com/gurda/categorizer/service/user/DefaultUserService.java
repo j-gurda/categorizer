@@ -16,7 +16,6 @@ import com.gurda.categorizer.domain.repository.UserRepository;
 import com.gurda.categorizer.exception.CategorizerException;
 import com.gurda.categorizer.exception.UserMessage;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,13 +28,13 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Slf4j
 @Service("defaultUserService")
 @RequiredArgsConstructor
 class DefaultUserService implements UserService {
 
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
+    private final UserServiceObserver observer;
 
     @Override
     @Transactional
@@ -48,7 +47,7 @@ class DefaultUserService implements UserService {
             );
         }
         User user = userRepository.save(new User(request.name(), request.email()));
-        log.info("User created: id={}, email={}", user.getId(), user.getEmail());
+        observer.onUserCreated(user.getId(), user.getEmail());
         return toResponse(user);
     }
 
@@ -121,8 +120,7 @@ class DefaultUserService implements UserService {
                 .sorted(Comparator.comparing(CategoryBreakdown::total).reversed())
                 .toList();
 
-        log.info("Spending summary generated: userId={}, currency={}, total={}, categories={}",
-                userId, currency, grandTotal, breakdown.size());
+        observer.onSpendingSummaryGenerated(userId, currency, grandTotal, breakdown.size());
         return new SpendingSummaryResponse(userId, currency, grandTotal, breakdown, from, to);
     }
 

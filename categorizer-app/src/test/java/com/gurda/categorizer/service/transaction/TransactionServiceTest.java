@@ -19,6 +19,7 @@ import com.gurda.categorizer.domain.repository.TransactionRepository;
 import com.gurda.categorizer.exception.CategorizerException;
 import com.gurda.categorizer.service.card.CardService;
 import com.gurda.categorizer.service.categorization.CategorizationService;
+import com.gurda.categorizer.service.categorization.CategorizationSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -37,7 +38,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,6 +51,7 @@ class TransactionServiceTest {
     @Mock TransactionPersister transactionPersister;
     @Mock TransactionRepository transactionRepository;
     @Mock CardRepository cardRepository;
+    @Mock TransactionServiceObserver observer;
 
     @InjectMocks DefaultTransactionService service;
 
@@ -58,6 +62,8 @@ class TransactionServiceTest {
 
         when(categorizationService.categorize("Lidl")).thenReturn(fromAi(GROCERIES));
         Transaction tx = buildTransaction(cardId, "Lidl", new BigDecimal("50.00"), "PLN", GROCERIES, COMPLETED);
+        UUID txId = UUID.randomUUID();
+        ReflectionTestUtils.setField(tx, "id", txId);
         when(transactionPersister.persist(cardId, "Lidl", new BigDecimal("50.00"), "PLN", GROCERIES))
                 .thenReturn(tx);
 
@@ -66,6 +72,9 @@ class TransactionServiceTest {
         verify(cardService).validateForTransaction(cardId, new BigDecimal("50.00"), "PLN");
         verify(categorizationService).categorize("Lidl");
         verify(transactionPersister).persist(cardId, "Lidl", new BigDecimal("50.00"), "PLN", GROCERIES);
+        verify(observer).onTransactionCreated(
+                eq(txId), eq(cardId), eq("Lidl"),
+                eq(new BigDecimal("50.00")), eq(GROCERIES), eq(CategorizationSource.AI));
 
         assertThat(response.category()).isEqualTo("GROCERIES");
         assertThat(response.status()).isEqualTo("COMPLETED");
@@ -86,6 +95,7 @@ class TransactionServiceTest {
                 .isInstanceOf(CategorizerException.class)
                 .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
                         .isEqualTo(INSUFFICIENT_FUNDS));
+        verifyNoInteractions(observer);
     }
 
     @Test
@@ -100,6 +110,9 @@ class TransactionServiceTest {
 
         assertThat(response.metadata().categorySource()).isEqualTo("FALLBACK");
         assertThat(response.category()).isEqualTo("OTHER");
+        verify(observer).onTransactionCreated(
+                any(), eq(cardId), eq("UnknownShop"),
+                eq(new BigDecimal("10.00")), eq(OTHER), eq(CategorizationSource.FALLBACK));
     }
 
     @Test

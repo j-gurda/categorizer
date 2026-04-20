@@ -23,6 +23,10 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +34,7 @@ class CardServiceTest {
 
     @Mock CardRepository cardRepository;
     @Mock UserRepository userRepository;
+    @Mock CardServiceObserver observer;
 
     @InjectMocks DefaultCardService cardService;
 
@@ -52,6 +57,7 @@ class CardServiceTest {
         assertThat(response.currency()).isEqualTo("PLN");
         assertThat(response.balance()).isEqualByComparingTo(new BigDecimal("500.00"));
         assertThat(response.status()).isEqualTo("ACTIVE");
+        verify(observer).onCardCreated(eq(cardId), eq(userId), anyString());
     }
 
     @Test
@@ -64,6 +70,7 @@ class CardServiceTest {
                 .isInstanceOf(CategorizerException.class)
                 .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
                         .isEqualTo(USER_NOT_FOUND));
+        verifyNoInteractions(observer);
     }
 
     @Test

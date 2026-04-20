@@ -30,7 +30,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,6 +40,7 @@ class UserServiceTest {
 
     @Mock UserRepository userRepository;
     @Mock TransactionRepository transactionRepository;
+    @Mock UserServiceObserver observer;
 
     @InjectMocks DefaultUserService userService;
 
@@ -54,6 +57,7 @@ class UserServiceTest {
         assertThat(response.name()).isEqualTo("Jan Kowalski");
         assertThat(response.email()).isEqualTo("jan@example.com");
         verify(userRepository).save(any(User.class));
+        verify(observer).onUserCreated(eq(response.id()), eq("jan@example.com"));
     }
 
     @Test
@@ -65,6 +69,7 @@ class UserServiceTest {
                 .isInstanceOf(CategorizerException.class)
                 .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
                         .isEqualTo(USER_ALREADY_EXISTS));
+        verifyNoInteractions(observer);
     }
 
     @Test
@@ -102,6 +107,7 @@ class UserServiceTest {
         assertThat(summary.totalSpent()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(summary.breakdown()).isEmpty();
         assertThat(summary.currency()).isEqualTo("PLN");
+        verify(observer).onSpendingSummaryGenerated(eq(userId), eq("PLN"), eq(BigDecimal.ZERO), eq(0));
     }
 
     @Test
@@ -120,6 +126,7 @@ class UserServiceTest {
         assertThat(summary.breakdown().getFirst().category()).isEqualTo("GROCERIES");
         assertThat(summary.breakdown().getFirst().percentage()).isEqualByComparingTo(new BigDecimal("80.00"));
         assertThat(summary.breakdown().getLast().percentage()).isEqualByComparingTo(new BigDecimal("20.00"));
+        verify(observer).onSpendingSummaryGenerated(eq(userId), eq("PLN"), eq(new BigDecimal("100.00")), eq(2));
     }
 
     @Test

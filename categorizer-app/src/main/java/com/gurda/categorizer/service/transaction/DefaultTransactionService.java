@@ -20,7 +20,6 @@ import com.gurda.categorizer.service.categorization.CategorizationResult;
 import com.gurda.categorizer.service.categorization.CategorizationService;
 import com.gurda.categorizer.service.categorization.CategorizationSource;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,7 +46,6 @@ import java.util.UUID;
  *       that re-validates before committing.</li>
  * </ul>
  */
-@Slf4j
 @Service("defaultTransactionService")
 @RequiredArgsConstructor
 class DefaultTransactionService implements TransactionService {
@@ -57,6 +55,7 @@ class DefaultTransactionService implements TransactionService {
     private final TransactionPersister transactionPersister;
     private final TransactionRepository transactionRepository;
     private final CardRepository cardRepository;
+    private final TransactionServiceObserver observer;
 
     // ── Commands ──────────────────────────────────────────────────────────────
 
@@ -75,8 +74,7 @@ class DefaultTransactionService implements TransactionService {
                 request.amount(), request.currency(),
                 result.category());
 
-        log.info("Transaction created: id={}, cardId={}, merchant={}, amount={}, category={}, source={}",
-                transaction.getId(), request.cardId(), request.merchantName(),
+        observer.onTransactionCreated(transaction.getId(), request.cardId(), request.merchantName(),
                 request.amount(), result.category(), result.source());
 
         return toResponse(transaction, result.source());

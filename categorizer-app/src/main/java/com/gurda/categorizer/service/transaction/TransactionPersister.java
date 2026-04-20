@@ -16,7 +16,6 @@ import com.gurda.categorizer.domain.repository.TransactionRepository;
 import com.gurda.categorizer.exception.CategorizerException;
 import com.gurda.categorizer.exception.UserMessage;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Recover;
@@ -37,13 +36,13 @@ import java.util.UUID;
  * After all retries are exhausted, {@link #recoverFromOptimisticLock} converts
  * the failure into a {@link ErrorCode#CONCURRENT_MODIFICATION} exception.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TransactionPersister {
 
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
+    private final TransactionServiceObserver observer;
 
     @Transactional
     @Retryable(
@@ -75,7 +74,7 @@ public class TransactionPersister {
             ObjectOptimisticLockingFailureException ex,
             UUID cardId, String merchantName,
             BigDecimal amount, String currency, Category category) {
-        log.error("Phase 3 exhausted all retries for card={}: {}", cardId, ex.getMessage());
+        observer.onPersistRetryExhausted(cardId, ex.getMessage());
         throw new CategorizerException(
                 CONCURRENT_MODIFICATION,
                 "Optimistic lock conflict after retries for card: " + cardId,

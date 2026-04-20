@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,13 +35,14 @@ class CategorizationServiceTest {
     @Mock JedisPool merchantCachePool;
     @Mock Jedis jedis;
     @Mock OpenRouterClient openRouterClient;
+    @Mock CategorizationServiceObserver observer;
 
     DefaultCategorizationService service;
 
     @BeforeEach
     void setUp() {
         var categorizationProps = new CategorizationProperties(Duration.ofHours(24));
-        service = new DefaultCategorizationService(merchantCachePool, openRouterClient, categorizationProps);
+        service = new DefaultCategorizationService(merchantCachePool, openRouterClient, categorizationProps, observer);
         when(merchantCachePool.getResource()).thenReturn(jedis);
     }
 
@@ -53,6 +55,7 @@ class CategorizationServiceTest {
         assertThat(result.category()).isEqualTo(GROCERIES);
         assertThat(result.source()).isEqualTo(CACHE);
         verify(openRouterClient, never()).categorize(any());
+        verifyNoInteractions(observer);
     }
 
     @Test
@@ -65,6 +68,7 @@ class CategorizationServiceTest {
         verify(jedis).del("merchant:category:lidl");
         assertThat(result.category()).isEqualTo(GROCERIES);
         assertThat(result.source()).isEqualTo(AI);
+        verify(observer).onCacheEntryEvicted("merchant:category:lidl", "INVALID_CATEGORY");
     }
 
     @Test
@@ -109,6 +113,7 @@ class CategorizationServiceTest {
 
         assertThat(result.category()).isEqualTo(OTHER);
         assertThat(result.source()).isEqualTo(FALLBACK);
+        verify(observer).onAiCategorizationFailed(eq("SomeMerchant"), anyString());
     }
 
     @Test
@@ -120,6 +125,7 @@ class CategorizationServiceTest {
 
         assertThat(result.category()).isEqualTo(DINING);
         assertThat(result.source()).isEqualTo(AI);
+        verify(observer).onCacheLookupFailed(eq("merchant:category:anymerchant"), anyString());
     }
 
     @Test
@@ -130,5 +136,7 @@ class CategorizationServiceTest {
         CategorizationResult result = service.categorize("AnyMerchant");
 
         assertThat(result.source()).isEqualTo(FALLBACK);
+        verify(observer).onCacheLookupFailed(eq("merchant:category:anymerchant"), anyString());
+        verify(observer).onAiCategorizationFailed(eq("AnyMerchant"), anyString());
     }
 }

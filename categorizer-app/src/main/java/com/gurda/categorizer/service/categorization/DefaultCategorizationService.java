@@ -9,7 +9,6 @@ import static com.gurda.categorizer.service.categorization.CategorizationResult.
 import static com.gurda.categorizer.service.categorization.CategorizationResult.fromAi;
 import static com.gurda.categorizer.service.categorization.CategorizationResult.fromCache;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import redis.clients.jedis.Jedis;
@@ -27,7 +26,6 @@ import redis.clients.jedis.JedisPool;
  * internally so the calling transaction flow is never interrupted by a cache or
  * AI outage.
  */
-@Slf4j
 @Service("defaultCategorizationService")
 @RequiredArgsConstructor
 class DefaultCategorizationService implements CategorizationService {
@@ -41,6 +39,7 @@ class DefaultCategorizationService implements CategorizationService {
     private final OpenRouterClient openRouterClient;
 
     private final CategorizationProperties categorizationProperties;
+    private final CategorizationServiceObserver observer;
 
     @Override
     public CategorizationResult categorize(String merchantName) {
@@ -64,12 +63,12 @@ class DefaultCategorizationService implements CategorizationService {
             try {
                 return fromCache(Category.valueOf(value));
             } catch (IllegalArgumentException e) {
-                log.warn("Evicting corrupt cache entry key='{}' value='{}'", key, value);
+                observer.onCacheEntryEvicted(key, value);
                 jedis.del(key);
                 return null;
             }
         } catch (Exception e) {
-            log.warn("Redis lookup failed for key='{}': {}", key, e.getMessage());
+            observer.onCacheLookupFailed(key, e.getMessage());
             return null;
         }
     }
@@ -82,8 +81,7 @@ class DefaultCategorizationService implements CategorizationService {
             writeCache(cacheKey, response.category());
             return fromAi(response.category());
         } catch (Exception e) {
-            log.warn("AI categorization failed for merchant='{}', falling back to OTHER: {}",
-                    merchantName, e.getMessage());
+            observer.onAiCategorizationFailed(merchantName, e.getMessage());
             return fallback();
         }
     }
@@ -95,7 +93,7 @@ class DefaultCategorizationService implements CategorizationService {
         try (Jedis jedis = merchantCachePool.getResource()) {
             jedis.setex(key, ttlSeconds, category.name());
         } catch (Exception e) {
-            log.warn("Failed to write category to cache key='{}': {}", key, e.getMessage());
+            observer.onCacheWriteFailed(key, e.getMessage());
         }
     }
 }

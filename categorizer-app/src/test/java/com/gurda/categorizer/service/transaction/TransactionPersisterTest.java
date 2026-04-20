@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,6 +34,7 @@ class TransactionPersisterTest {
 
     @Mock CardRepository cardRepository;
     @Mock TransactionRepository transactionRepository;
+    @Mock TransactionServiceObserver observer;
 
     @InjectMocks TransactionPersister persister;
 
@@ -49,6 +51,7 @@ class TransactionPersisterTest {
         assertThat(result.getCategory()).isEqualTo(GROCERIES);
         assertThat(result.getMerchantName()).isEqualTo("Lidl");
         assertThat(card.getBalance()).isEqualByComparingTo(new BigDecimal("850.00"));
+        verifyNoInteractions(observer);
     }
 
     @Test

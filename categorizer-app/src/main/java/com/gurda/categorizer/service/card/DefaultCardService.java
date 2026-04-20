@@ -16,7 +16,6 @@ import com.gurda.categorizer.domain.repository.UserRepository;
 import com.gurda.categorizer.exception.CategorizerException;
 import com.gurda.categorizer.exception.UserMessage;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +23,6 @@ import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.util.UUID;
 
-@Slf4j
 @Service("defaultCardService")
 @RequiredArgsConstructor
 class DefaultCardService implements CardService {
@@ -33,6 +31,7 @@ class DefaultCardService implements CardService {
 
     private final CardRepository cardRepository;
     private final UserRepository userRepository;
+    private final CardServiceObserver observer;
 
     @Override
     @Transactional
@@ -45,7 +44,7 @@ class DefaultCardService implements CardService {
                 ));
         Card card = cardRepository.save(
                 new Card(user, generateMaskedPan(), request.currency(), request.initialBalance()));
-        log.info("Card created: id={}, userId={}, maskedNumber={}", card.getId(), user.getId(), card.getCardNumberMasked());
+        observer.onCardCreated(card.getId(), user.getId(), card.getCardNumberMasked());
         return toResponse(card);
     }
 
