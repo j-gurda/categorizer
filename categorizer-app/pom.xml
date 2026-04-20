@@ -148,6 +148,19 @@
             <artifactId>json-schema-validator</artifactId>
             <scope>test</scope>
         </dependency>
+        <!--
+            Required since Spring Boot 3.4: junit-platform-launcher is no longer
+            auto-configured onto the test classpath. Without this, Maven Failsafe
+            falls back to a legacy runner that resolves composed annotations
+            (e.g. @SpringBootTest → @BootstrapWith) differently from IntelliJ's
+            JUnit Platform, causing "Failed to find merged annotation for
+            @BootstrapWith" on abstract base classes.
+        -->
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -210,6 +223,22 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <!-- Without spring-boot-starter-parent, Failsafe resolves classes from
+                         the repackaged fat JAR rather than target/classes. The fat JAR
+                         loses the annotation metadata that Spring Test needs to resolve
+                         @SpringBootTest → @BootstrapWith on base classes, causing
+                         "Failed to find merged annotation". Pointing at the classes dir fixes it. -->
+                    <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+                    <argLine>--add-opens java.base/java.lang=ALL-UNNAMED
+                        --add-opens java.base/java.lang.reflect=ALL-UNNAMED
+                        --add-opens java.base/java.util=ALL-UNNAMED</argLine>
+                    <environmentVariables>
+                        <DOCKER_HOST>unix:///var/run/docker.sock</DOCKER_HOST>
+                        <DOCKER_API_VERSION>1.43</DOCKER_API_VERSION>
+                        <TESTCONTAINERS_RYUK_DISABLED>true</TESTCONTAINERS_RYUK_DISABLED>
+                    </environmentVariables>
+                </configuration>
             </plugin>
         </plugins>
     </build>
