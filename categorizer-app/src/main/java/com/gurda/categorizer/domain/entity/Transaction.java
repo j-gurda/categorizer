@@ -1,10 +1,11 @@
 package com.gurda.categorizer.domain.entity;
 
-import com.gurda.categorizer.domain.enums.Category;
-import com.gurda.categorizer.domain.enums.TransactionStatus;
-
 import static com.gurda.categorizer.domain.enums.TransactionStatus.COMPLETED;
 import static com.gurda.categorizer.domain.enums.TransactionStatus.PENDING;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,14 +17,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
+import org.hibernate.annotations.CreationTimestamp;
+
+import com.gurda.categorizer.domain.enums.Category;
+import com.gurda.categorizer.domain.enums.TransactionStatus;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "transactions")
@@ -61,17 +63,18 @@ public class Transaction {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public Transaction(Card card, String merchantName, BigDecimal amount,
-                       String currency, Category category) {
-        this.card         = card;
+    public Transaction(Card card, String merchantName, BigDecimal amount, String currency, Category category) {
+        this.card = card;
         this.merchantName = merchantName;
-        this.amount       = amount;
-        this.currency     = currency;
-        this.category     = category;
-        this.status       = PENDING;
+        this.amount = amount;
+        this.currency = currency;
+        this.category = category;
+        this.status = PENDING;
     }
 
     // ── Domain state transitions ──────────────────────────────────────────────
 
-    public void complete() { this.status = COMPLETED; }
+    public void complete() {
+        this.status = COMPLETED;
+    }
 }

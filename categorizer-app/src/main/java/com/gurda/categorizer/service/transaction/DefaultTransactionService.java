@@ -1,10 +1,23 @@
 package com.gurda.categorizer.service.transaction;
 
-import com.gurda.categorizer.api.request.CreateTransactionRequest;
-
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_NOT_FOUND;
 import static com.gurda.categorizer.api.error.ErrorCode.INVALID_INPUT;
 import static com.gurda.categorizer.api.error.ErrorCode.TRANSACTION_NOT_FOUND;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.gurda.categorizer.api.request.CreateTransactionRequest;
 import com.gurda.categorizer.api.response.PagedResponse;
 import com.gurda.categorizer.api.response.TransactionResponse;
 import com.gurda.categorizer.domain.entity.Transaction;
@@ -19,19 +32,8 @@ import com.gurda.categorizer.service.card.CardService;
 import com.gurda.categorizer.service.categorization.CategorizationResult;
 import com.gurda.categorizer.service.categorization.CategorizationService;
 import com.gurda.categorizer.service.categorization.CategorizationSource;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Coordinates the three-phase transaction flow and handles read operations.
@@ -62,20 +64,22 @@ class DefaultTransactionService implements TransactionService {
     @Override
     public TransactionResponse createTransaction(CreateTransactionRequest request) {
         // Phase 1 — read-only TX: validate card is usable
-        cardService.validateForTransaction(
-                request.cardId(), request.amount(), request.currency());
+        cardService.validateForTransaction(request.cardId(), request.amount(), request.currency());
 
         // Phase 2 — no TX: resolve category via Redis + AI (never blocks DB connection)
         CategorizationResult result = categorizationService.categorize(request.merchantName());
 
         // Phase 3 — write TX + @Retryable: debit card, persist transaction
         Transaction transaction = transactionPersister.persist(
-                request.cardId(), request.merchantName(),
-                request.amount(), request.currency(),
-                result.category());
+                request.cardId(), request.merchantName(), request.amount(), request.currency(), result.category());
 
-        observer.onTransactionCreated(transaction.getId(), request.cardId(), request.merchantName(),
-                request.amount(), result.category(), result.source());
+        observer.onTransactionCreated(
+                transaction.getId(),
+                request.cardId(),
+                request.merchantName(),
+                request.amount(),
+                result.category(),
+                result.source());
 
         return toResponse(transaction, result.source());
     }
@@ -85,12 +89,12 @@ class DefaultTransactionService implements TransactionService {
     @Override
     @Transactional(readOnly = true)
     public TransactionResponse getTransaction(UUID transactionId) {
-        Transaction transaction = transactionRepository.findById(transactionId)
+        Transaction transaction = transactionRepository
+                .findById(transactionId)
                 .orElseThrow(() -> new CategorizerException(
                         TRANSACTION_NOT_FOUND,
                         "Transaction not found: " + transactionId,
-                        new UserMessage("Transaction not found.")
-                ));
+                        new UserMessage("Transaction not found.")));
         return toResponse(transaction, null);
     }
 
@@ -98,31 +102,32 @@ class DefaultTransactionService implements TransactionService {
     @Transactional(readOnly = true)
     public PagedResponse<TransactionResponse> listTransactions(
             UUID cardId,
-            String category, String status,
-            Instant from, Instant to,
-            BigDecimal minAmount, BigDecimal maxAmount,
-            int page, int size, String sort) {
+            String category,
+            String status,
+            Instant from,
+            Instant to,
+            BigDecimal minAmount,
+            BigDecimal maxAmount,
+            int page,
+            int size,
+            String sort) {
 
         if (!cardRepository.existsById(cardId)) {
             throw new CategorizerException(
-                    CARD_NOT_FOUND,
-                    "Card not found for listing: " + cardId,
-                    new UserMessage("Card not found.")
-            );
+                    CARD_NOT_FOUND, "Card not found for listing: " + cardId, new UserMessage("Card not found."));
         }
 
-        Category categoryEnum         = parseEnum(category, Category.class, "category");
-        TransactionStatus statusEnum  = parseEnum(status, TransactionStatus.class, "status");
+        Category categoryEnum = parseEnum(category, Category.class, "category");
+        TransactionStatus statusEnum = parseEnum(status, TransactionStatus.class, "status");
 
-        Specification<Transaction> spec = TransactionSpecification.buildFilter(
-                cardId, categoryEnum, statusEnum, from, to, minAmount, maxAmount);
+        Specification<Transaction> spec =
+                TransactionSpecification.buildFilter(cardId, categoryEnum, statusEnum, from, to, minAmount, maxAmount);
 
-        Pageable pageable      = PageRequest.of(page, size, parseSort(sort));
+        Pageable pageable = PageRequest.of(page, size, parseSort(sort));
         Page<Transaction> pageResult = transactionRepository.findAll(spec, pageable);
 
-        List<TransactionResponse> content = pageResult.getContent().stream()
-                .map(t -> toResponse(t, null))
-                .toList();
+        List<TransactionResponse> content =
+                pageResult.getContent().stream().map(t -> toResponse(t, null)).toList();
 
         return new PagedResponse<>(
                 content,
@@ -130,8 +135,7 @@ class DefaultTransactionService implements TransactionService {
                 pageResult.getSize(),
                 pageResult.getTotalElements(),
                 pageResult.getTotalPages(),
-                pageResult.isLast()
-        );
+                pageResult.isLast());
     }
 
     // ── Mapping ───────────────────────────────────────────────────────────────
@@ -148,8 +152,7 @@ class DefaultTransactionService implements TransactionService {
                 transaction.getCategory().name(),
                 transaction.getStatus().name(),
                 transaction.getCreatedAt(),
-                metadata
-        );
+                metadata);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -164,8 +167,7 @@ class DefaultTransactionService implements TransactionService {
             throw new CategorizerException(
                     INVALID_INPUT,
                     "Invalid " + fieldName + ": " + value,
-                    new UserMessage("Invalid " + fieldName + " value: " + value)
-            );
+                    new UserMessage("Invalid " + fieldName + " value: " + value));
         }
     }
 
@@ -174,8 +176,8 @@ class DefaultTransactionService implements TransactionService {
             return Sort.by(Sort.Direction.DESC, "createdAt");
         }
         String[] parts = sort.split(",", 2);
-        Sort.Direction dir = parts.length > 1 && "asc".equalsIgnoreCase(parts[1].trim())
-                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort.Direction dir =
+                parts.length > 1 && "asc".equalsIgnoreCase(parts[1].trim()) ? Sort.Direction.ASC : Sort.Direction.DESC;
         return Sort.by(dir, parts[0].trim());
     }
 }

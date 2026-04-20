@@ -1,15 +1,17 @@
 package com.gurda.categorizer.service.card;
 
-import com.gurda.categorizer.api.request.CreateCardRequest;
-import com.gurda.categorizer.api.response.CardResponse;
-import com.gurda.categorizer.service.instrumentation.ServiceTimer;
-import lombok.RequiredArgsConstructor;
+import java.math.BigDecimal;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.util.UUID;
+import com.gurda.categorizer.api.request.CreateCardRequest;
+import com.gurda.categorizer.api.response.CardResponse;
+import com.gurda.categorizer.service.instrumentation.ServiceTimer;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @Primary
@@ -20,6 +22,7 @@ class InstrumentedCardService implements CardService {
 
     @Qualifier("defaultCardService")
     private final CardService delegate;
+
     private final ServiceTimer timer;
 
     @Override
@@ -34,7 +37,7 @@ class InstrumentedCardService implements CardService {
 
     @Override
     public void validateForTransaction(UUID cardId, BigDecimal amount, String currency) {
-        timer.record(SERVICE, "validateForTransaction",
-                () -> delegate.validateForTransaction(cardId, amount, currency));
+        timer.record(
+                SERVICE, "validateForTransaction", () -> delegate.validateForTransaction(cardId, amount, currency));
     }
 }

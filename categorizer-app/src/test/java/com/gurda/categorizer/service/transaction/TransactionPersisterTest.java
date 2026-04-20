@@ -1,15 +1,18 @@
 package com.gurda.categorizer.service.transaction;
 
-import com.gurda.categorizer.domain.entity.Card;
-import com.gurda.categorizer.domain.entity.Transaction;
-import com.gurda.categorizer.domain.entity.User;
-
 import static com.gurda.categorizer.api.error.ErrorCode.*;
 import static com.gurda.categorizer.domain.enums.Category.*;
 import static com.gurda.categorizer.domain.enums.TransactionStatus.COMPLETED;
-import com.gurda.categorizer.domain.repository.CardRepository;
-import com.gurda.categorizer.domain.repository.TransactionRepository;
-import com.gurda.categorizer.exception.CategorizerException;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -18,25 +21,27 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.math.BigDecimal;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import com.gurda.categorizer.domain.entity.Card;
+import com.gurda.categorizer.domain.entity.Transaction;
+import com.gurda.categorizer.domain.entity.User;
+import com.gurda.categorizer.domain.repository.CardRepository;
+import com.gurda.categorizer.domain.repository.TransactionRepository;
+import com.gurda.categorizer.exception.CategorizerException;
 
 @ExtendWith(MockitoExtension.class)
 class TransactionPersisterTest {
 
-    @Mock CardRepository cardRepository;
-    @Mock TransactionRepository transactionRepository;
-    @Mock TransactionServiceObserver observer;
+    @Mock
+    CardRepository cardRepository;
 
-    @InjectMocks TransactionPersister persister;
+    @Mock
+    TransactionRepository transactionRepository;
+
+    @Mock
+    TransactionServiceObserver observer;
+
+    @InjectMocks
+    TransactionPersister persister;
 
     @Test
     void shouldDebitCardAndReturnCompletedTransactionwhenCardIsValid() {
@@ -78,7 +83,8 @@ class TransactionPersisterTest {
 
         assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "PLN", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_NOT_FOUND));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_NOT_FOUND));
     }
 
     @Test
@@ -90,7 +96,8 @@ class TransactionPersisterTest {
 
         assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "PLN", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_BLOCKED));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_BLOCKED));
     }
 
     @Test
@@ -101,7 +108,8 @@ class TransactionPersisterTest {
 
         assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "EUR", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CURRENCY_MISMATCH));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CURRENCY_MISMATCH));
     }
 
     @Test
@@ -112,7 +120,8 @@ class TransactionPersisterTest {
 
         assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("100.00"), "PLN", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(INSUFFICIENT_FUNDS));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(INSUFFICIENT_FUNDS));
     }
 
     private Card activeCard(UUID cardId, String currency, BigDecimal balance) {

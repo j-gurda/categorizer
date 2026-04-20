@@ -1,14 +1,15 @@
 package com.gurda.categorizer.it;
 
-import io.restassured.http.ContentType;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.*;
+import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.Matchers.containsString;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.equalTo;
-import static org.hamcrest.CoreMatchers.*;
-import static org.hamcrest.Matchers.containsString;
+import io.restassured.http.ContentType;
 
 /**
  * Integration tests for Error Handling.
@@ -35,8 +36,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -57,8 +57,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
             String malformedJson = "{ invalid json }";
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(malformedJson)
                     .when()
                     .post("/api/v1/users")
@@ -76,8 +75,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
             String cardId = "00000000-0000-0000-0000-000000000999";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/cards/{cardId}", cardId)
                     .then()
                     .statusCode(404)
@@ -102,8 +100,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -131,8 +128,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then — should have requestId in response
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/users")
@@ -150,8 +146,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
             String cardId = "00000000-0000-0000-0000-000000000999";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/cards/{cardId}", cardId)
                     .then()
                     .statusCode(404)
@@ -173,8 +168,7 @@ class ErrorHandlingIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")

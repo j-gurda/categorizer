@@ -1,21 +1,15 @@
 package com.gurda.categorizer.service.transaction;
 
-import com.gurda.categorizer.api.error.ErrorCode;
-import com.gurda.categorizer.domain.entity.Card;
-import com.gurda.categorizer.domain.entity.Transaction;
-
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_BLOCKED;
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_NOT_FOUND;
 import static com.gurda.categorizer.api.error.ErrorCode.CONCURRENT_MODIFICATION;
 import static com.gurda.categorizer.api.error.ErrorCode.CURRENCY_MISMATCH;
 import static com.gurda.categorizer.api.error.ErrorCode.INSUFFICIENT_FUNDS;
 import static com.gurda.categorizer.domain.enums.CardStatus.ACTIVE;
-import com.gurda.categorizer.domain.enums.Category;
-import com.gurda.categorizer.domain.repository.CardRepository;
-import com.gurda.categorizer.domain.repository.TransactionRepository;
-import com.gurda.categorizer.exception.CategorizerException;
-import com.gurda.categorizer.exception.UserMessage;
-import lombok.RequiredArgsConstructor;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Recover;
@@ -23,8 +17,16 @@ import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.util.UUID;
+import com.gurda.categorizer.api.error.ErrorCode;
+import com.gurda.categorizer.domain.entity.Card;
+import com.gurda.categorizer.domain.entity.Transaction;
+import com.gurda.categorizer.domain.enums.Category;
+import com.gurda.categorizer.domain.repository.CardRepository;
+import com.gurda.categorizer.domain.repository.TransactionRepository;
+import com.gurda.categorizer.exception.CategorizerException;
+import com.gurda.categorizer.exception.UserMessage;
+
+import lombok.RequiredArgsConstructor;
 
 /**
  * Phase 3 of the split-phase transaction flow — short write transaction.
@@ -46,18 +48,15 @@ public class TransactionPersister {
 
     @Transactional
     @Retryable(
-            retryFor  = ObjectOptimisticLockingFailureException.class,
+            retryFor = ObjectOptimisticLockingFailureException.class,
             maxAttempts = 3,
-            backoff   = @Backoff(delay = 50, multiplier = 2)
-    )
-    public Transaction persist(UUID cardId, String merchantName,
-                               BigDecimal amount, String currency, Category category) {
-        Card card = cardRepository.findById(cardId)
+            backoff = @Backoff(delay = 50, multiplier = 2))
+    public Transaction persist(
+            UUID cardId, String merchantName, BigDecimal amount, String currency, Category category) {
+        Card card = cardRepository
+                .findById(cardId)
                 .orElseThrow(() -> new CategorizerException(
-                        CARD_NOT_FOUND,
-                        "Card not found in Phase 3: " + cardId,
-                        new UserMessage("Card not found.")
-                ));
+                        CARD_NOT_FOUND, "Card not found in Phase 3: " + cardId, new UserMessage("Card not found.")));
 
         revalidate(card, cardId, amount, currency);
 
@@ -72,15 +71,17 @@ public class TransactionPersister {
     @Recover
     public Transaction recoverFromOptimisticLock(
             ObjectOptimisticLockingFailureException ex,
-            UUID cardId, String merchantName,
-            BigDecimal amount, String currency, Category category) {
+            UUID cardId,
+            String merchantName,
+            BigDecimal amount,
+            String currency,
+            Category category) {
         observer.onPersistRetryExhausted(cardId, ex.getMessage());
         throw new CategorizerException(
                 CONCURRENT_MODIFICATION,
                 "Optimistic lock conflict after retries for card: " + cardId,
                 ex,
-                new UserMessage("Could not complete the transaction due to concurrent activity. Please try again.")
-        );
+                new UserMessage("Could not complete the transaction due to concurrent activity. Please try again."));
     }
 
     private void revalidate(Card card, UUID cardId, BigDecimal amount, String currency) {
@@ -88,22 +89,19 @@ public class TransactionPersister {
             throw new CategorizerException(
                     CARD_BLOCKED,
                     "Card is blocked in Phase 3: " + cardId,
-                    new UserMessage("Your card has been blocked and cannot process transactions.")
-            );
+                    new UserMessage("Your card has been blocked and cannot process transactions."));
         }
         if (!card.getCurrency().equals(currency)) {
             throw new CategorizerException(
                     CURRENCY_MISMATCH,
                     "Currency mismatch in Phase 3: card=" + card.getCurrency() + " tx=" + currency,
-                    new UserMessage("Transaction currency does not match card currency.")
-            );
+                    new UserMessage("Transaction currency does not match card currency."));
         }
         if (card.getBalance().compareTo(amount) < 0) {
             throw new CategorizerException(
                     INSUFFICIENT_FUNDS,
                     "Insufficient funds in Phase 3: balance=" + card.getBalance() + " required=" + amount,
-                    new UserMessage("Insufficient funds on your card.")
-            );
+                    new UserMessage("Insufficient funds on your card."));
         }
     }
 }

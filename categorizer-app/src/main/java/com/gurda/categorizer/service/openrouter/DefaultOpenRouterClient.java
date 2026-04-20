@@ -1,15 +1,17 @@
 package com.gurda.categorizer.service.openrouter;
 
-import com.gurda.categorizer.api.error.ErrorCode;
-import com.gurda.categorizer.config.properties.OpenRouterProperties;
-import com.gurda.categorizer.domain.enums.Category;
-import com.gurda.categorizer.exception.CategorizerException;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.util.List;
+import com.gurda.categorizer.api.error.ErrorCode;
+import com.gurda.categorizer.config.properties.OpenRouterProperties;
+import com.gurda.categorizer.domain.enums.Category;
+import com.gurda.categorizer.exception.CategorizerException;
+
+import lombok.RequiredArgsConstructor;
 
 /**
  * Thin wrapper around the OpenRouter Chat Completions API.
@@ -23,11 +25,10 @@ import java.util.List;
 @RequiredArgsConstructor
 class DefaultOpenRouterClient implements OpenRouterClient {
 
-    private static final String SYSTEM_PROMPT =
-            "You are a payment categorization engine. " +
-            "Given a merchant name, respond with exactly one word from this list: " +
-            "GROCERIES, DINING, TRANSPORT, ENTERTAINMENT, SHOPPING, HEALTH, TRAVEL, UTILITIES, OTHER. " +
-            "No explanation, no punctuation — just the category word.";
+    private static final String SYSTEM_PROMPT = "You are a payment categorization engine. "
+            + "Given a merchant name, respond with exactly one word from this list: "
+            + "GROCERIES, DINING, TRANSPORT, ENTERTAINMENT, SHOPPING, HEALTH, TRAVEL, UTILITIES, OTHER. "
+            + "No explanation, no punctuation — just the category word.";
 
     @Qualifier("openRouter")
     private final RestClient openRouterRestClient;
@@ -41,26 +42,23 @@ class DefaultOpenRouterClient implements OpenRouterClient {
                 openRouterProperties.model(),
                 List.of(
                         new OpenRouterChatRequest.Message("system", SYSTEM_PROMPT),
-                        new OpenRouterChatRequest.Message("user", "Merchant: " + merchantName)
-                ),
-                10,
-                0.0
-        );
+                        new OpenRouterChatRequest.Message("user", "Merchant: " + merchantName)),
+                openRouterProperties.maxTokens(),
+                openRouterProperties.temperature());
 
-        OpenRouterChatResponse response = openRouterRestClient.post()
+        OpenRouterChatResponse response = openRouterRestClient
+                .post()
                 .uri(uriBuilder -> uriBuilder.path("/chat/completions").build())
                 .body(request)
                 .retrieve()
                 .body(OpenRouterChatResponse.class);
 
         if (response == null || response.choices() == null || response.choices().isEmpty()) {
-            throw new CategorizerException(
-                    ErrorCode.AI_UNAVAILABLE, "Empty AI response for merchant: " + merchantName);
+            throw new CategorizerException(ErrorCode.AI_UNAVAILABLE, "Empty AI response for merchant: " + merchantName);
         }
         String content = response.choices().getFirst().message().content();
         if (content == null || content.isBlank()) {
-            throw new CategorizerException(
-                    ErrorCode.AI_UNAVAILABLE, "Blank AI content for merchant: " + merchantName);
+            throw new CategorizerException(ErrorCode.AI_UNAVAILABLE, "Blank AI content for merchant: " + merchantName);
         }
 
         Category category;
@@ -71,7 +69,7 @@ class DefaultOpenRouterClient implements OpenRouterClient {
             category = Category.OTHER;
         }
 
-        int promptTokens     = response.usage() != null ? response.usage().promptTokens()     : 0;
+        int promptTokens = response.usage() != null ? response.usage().promptTokens() : 0;
         int completionTokens = response.usage() != null ? response.usage().completionTokens() : 0;
 
         return new OpenRouterResponse(category, promptTokens, completionTokens);

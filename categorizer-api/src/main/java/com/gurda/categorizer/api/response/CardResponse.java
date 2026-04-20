@@ -12,5 +12,4 @@ public record CardResponse(
         String status,
         BigDecimal balance,
         String currency,
-        Instant createdAt
-) {}
+        Instant createdAt) {}

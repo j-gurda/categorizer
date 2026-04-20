@@ -1,10 +1,10 @@
 package com.gurda.categorizer.controller;
 
-import com.gurda.categorizer.api.request.CreateUserRequest;
-import com.gurda.categorizer.api.response.SpendingSummaryResponse;
-import com.gurda.categorizer.api.response.UserResponse;
-import com.gurda.categorizer.service.user.UserService;
+import java.net.URI;
+import java.time.Instant;
+import java.util.UUID;
 import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,9 +15,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
-import java.time.Instant;
-import java.util.UUID;
+import com.gurda.categorizer.api.request.CreateUserRequest;
+import com.gurda.categorizer.api.response.SpendingSummaryResponse;
+import com.gurda.categorizer.api.response.UserResponse;
+import com.gurda.categorizer.service.user.UserService;
 
 @RestController
 @RequestMapping("/api/v1/users")

@@ -1,12 +1,13 @@
 package com.gurda.categorizer.controller;
 
-import com.gurda.categorizer.api.request.CreateTransactionRequest;
-import com.gurda.categorizer.api.response.PagedResponse;
-import com.gurda.categorizer.api.response.TransactionResponse;
-import com.gurda.categorizer.service.transaction.TransactionService;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.time.Instant;
+import java.util.UUID;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,10 +19,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.math.BigDecimal;
-import java.net.URI;
-import java.time.Instant;
-import java.util.UUID;
+import com.gurda.categorizer.api.request.CreateTransactionRequest;
+import com.gurda.categorizer.api.response.PagedResponse;
+import com.gurda.categorizer.api.response.TransactionResponse;
+import com.gurda.categorizer.service.transaction.TransactionService;
 
 @Validated
 @RestController
@@ -44,8 +45,7 @@ class TransactionController {
      * or {@code FALLBACK}.
      */
     @PostMapping
-    ResponseEntity<TransactionResponse> createTransaction(
-            @Valid @RequestBody CreateTransactionRequest request) {
+    ResponseEntity<TransactionResponse> createTransaction(@Valid @RequestBody CreateTransactionRequest request) {
         TransactionResponse response = transactionService.createTransaction(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -77,9 +77,9 @@ class TransactionController {
             @RequestParam(required = false) Instant to,
             @RequestParam(required = false) BigDecimal minAmount,
             @RequestParam(required = false) BigDecimal maxAmount,
-            @RequestParam(defaultValue = "0")  @Min(0)         int page,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(defaultValue = "createdAt,desc")     String sort) {
+            @RequestParam(defaultValue = "createdAt,desc") String sort) {
         return ResponseEntity.ok(transactionService.listTransactions(
                 cardId, category, status, from, to, minAmount, maxAmount, page, size, sort));
     }

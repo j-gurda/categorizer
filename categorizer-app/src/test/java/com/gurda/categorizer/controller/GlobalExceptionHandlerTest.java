@@ -1,14 +1,20 @@
 package com.gurda.categorizer.controller;
 
-import com.gurda.categorizer.api.error.ErrorCode;
-import com.gurda.categorizer.exception.CategorizerException;
-
 import static com.gurda.categorizer.api.error.ErrorCode.*;
-import com.gurda.categorizer.exception.UserMessage;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
 import jakarta.validation.metadata.ConstraintDescriptor;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,15 +31,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
-import java.lang.reflect.Method;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Stream;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import com.gurda.categorizer.api.error.ErrorCode;
+import com.gurda.categorizer.exception.CategorizerException;
+import com.gurda.categorizer.exception.UserMessage;
 
 class GlobalExceptionHandlerTest {
 
@@ -52,20 +52,19 @@ class GlobalExceptionHandlerTest {
 
     static Stream<Arguments> allErrorCodes() {
         return Stream.of(
-                Arguments.of(INVALID_INPUT,           400),
-                Arguments.of(CURRENCY_MISMATCH,       400),
-                Arguments.of(INSUFFICIENT_FUNDS,      402),
-                Arguments.of(USER_NOT_FOUND,          404),
-                Arguments.of(CARD_NOT_FOUND,          404),
-                Arguments.of(TRANSACTION_NOT_FOUND,   404),
-                Arguments.of(USER_ALREADY_EXISTS,     409),
-                Arguments.of(CARD_BLOCKED,            409),
+                Arguments.of(INVALID_INPUT, 400),
+                Arguments.of(CURRENCY_MISMATCH, 400),
+                Arguments.of(INSUFFICIENT_FUNDS, 402),
+                Arguments.of(USER_NOT_FOUND, 404),
+                Arguments.of(CARD_NOT_FOUND, 404),
+                Arguments.of(TRANSACTION_NOT_FOUND, 404),
+                Arguments.of(USER_ALREADY_EXISTS, 409),
+                Arguments.of(CARD_BLOCKED, 409),
                 Arguments.of(CONCURRENT_MODIFICATION, 409),
-                Arguments.of(INTERNAL_ERROR,          500),
-                Arguments.of(AI_UNAVAILABLE,          503),
-                Arguments.of(CACHE_UNAVAILABLE,       503),
-                Arguments.of(DB_UNAVAILABLE,          503)
-        );
+                Arguments.of(INTERNAL_ERROR, 500),
+                Arguments.of(AI_UNAVAILABLE, 503),
+                Arguments.of(CACHE_UNAVAILABLE, 503),
+                Arguments.of(DB_UNAVAILABLE, 503));
     }
 
     @ParameterizedTest(name = "{0} → HTTP {1}")
@@ -79,8 +78,7 @@ class GlobalExceptionHandlerTest {
 
         // then
         assertThat(response.getStatusCode().value()).isEqualTo(expectedStatus);
-        assertThat(response.getHeaders().getContentType())
-                .isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
         ProblemDetail pd = response.getBody();
         assertThat(pd).isNotNull();
         assertThat(pd.getProperties()).containsEntry("errorCode", code.name());
@@ -92,9 +90,7 @@ class GlobalExceptionHandlerTest {
     void shouldNotExposeTechnicalMessagewhenCategorizerExceptionThrown() {
         // given
         var ex = new CategorizerException(
-                USER_NOT_FOUND,
-                "SELECT * FROM users WHERE id = 42 returned 0 rows",
-                new UserMessage("User not found"));
+                USER_NOT_FOUND, "SELECT * FROM users WHERE id = 42 returned 0 rows", new UserMessage("User not found"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
@@ -103,8 +99,7 @@ class GlobalExceptionHandlerTest {
         ProblemDetail pd = response.getBody();
         assertThat(pd).isNotNull();
         assertThat(pd.getDetail()).doesNotContain("SELECT", "id = 42", "rows");
-        assertThat(String.valueOf(pd.getProperties().get("userMessage")))
-                .doesNotContain("SELECT", "id = 42", "rows");
+        assertThat(String.valueOf(pd.getProperties().get("userMessage"))).doesNotContain("SELECT", "id = 42", "rows");
     }
 
     // ── UserMessage propagation ───────────────────────────────────────────────
@@ -113,9 +108,7 @@ class GlobalExceptionHandlerTest {
     void shouldUseExplicitUserMessagewhenUserMessageProvided() {
         // given
         var ex = new CategorizerException(
-                CARD_NOT_FOUND,
-                "internal: card row missing",
-                new UserMessage("The requested card does not exist"));
+                CARD_NOT_FOUND, "internal: card row missing", new UserMessage("The requested card does not exist"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
@@ -147,8 +140,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void shouldIncludeTimestampAndErrorCodewhenCategorizerExceptionThrown() {
         // given
-        var ex = new CategorizerException(
-                USER_NOT_FOUND, "not found", new UserMessage("User not found"));
+        var ex = new CategorizerException(USER_NOT_FOUND, "not found", new UserMessage("User not found"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
@@ -160,27 +152,23 @@ class GlobalExceptionHandlerTest {
         assertThat(pd.getProperties()).containsEntry("errorCode", "USER_NOT_FOUND");
     }
 
-    // TODO - refactor test names to shouldSomethingWhenSomething (without _ and with capitel W in When word)
     @Test
-    void shouldIncludeRequestIdwhenMdcContainsRequestId() {
+    void shouldIncludeRequestIdWhenMdcContainsRequestId() {
         // given
         MDC.put("requestId", "trace-abc-123");
-        var ex = new CategorizerException(
-                USER_NOT_FOUND, "not found", new UserMessage("User not found"));
+        var ex = new CategorizerException(USER_NOT_FOUND, "not found", new UserMessage("User not found"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
 
         // then
-        assertThat(response.getBody().getProperties())
-                .containsEntry("requestId", "trace-abc-123");
+        assertThat(response.getBody().getProperties()).containsEntry("requestId", "trace-abc-123");
     }
 
     @Test
     void shouldFallbackToNonewhenRequestIdAbsentFromMdc() {
         // given  (MDC cleared by @AfterEach, so guaranteed absent)
-        var ex = new CategorizerException(
-                CARD_NOT_FOUND, "not found", new UserMessage("Card not found"));
+        var ex = new CategorizerException(CARD_NOT_FOUND, "not found", new UserMessage("Card not found"));
 
         // when
         ResponseEntity<ProblemDetail> response = handler.handleCategorizerException(ex);
@@ -223,22 +211,61 @@ class GlobalExceptionHandlerTest {
     void shouldReturn400WithViolations_whenConstraintViolationException() {
         // given — anonymous impls avoid Mockito byte-buddy issues on Java 26+
         Path path = new Path() {
-            @Override public Iterator<Node> iterator() { return Collections.emptyIterator(); }
-            @Override public String toString()          { return "page"; }
+            @Override
+            public Iterator<Node> iterator() {
+                return Collections.emptyIterator();
+            }
+
+            @Override
+            public String toString() {
+                return "page";
+            }
         };
 
         ConstraintViolation<?> cv = new ConstraintViolation<>() {
-            public String getMessage()                               { return "must be >= 0"; }
-            public String getMessageTemplate()                       { return "{Min}"; }
-            public Object getRootBean()                              { return null; }
-            public Class<Object> getRootBeanClass()                  { return Object.class; }
-            public Object getLeafBean()                              { return null; }
-            public Object[] getExecutableParameters()                { return null; }
-            public Object getExecutableReturnValue()                 { return null; }
-            public Path getPropertyPath()                            { return path; }
-            public Object getInvalidValue()                          { return -1; }
-            public ConstraintDescriptor<?> getConstraintDescriptor() { return null; }
-            public <U> U unwrap(Class<U> type)                       { return null; }
+            public String getMessage() {
+                return "must be >= 0";
+            }
+
+            public String getMessageTemplate() {
+                return "{Min}";
+            }
+
+            public Object getRootBean() {
+                return null;
+            }
+
+            public Class<Object> getRootBeanClass() {
+                return Object.class;
+            }
+
+            public Object getLeafBean() {
+                return null;
+            }
+
+            public Object[] getExecutableParameters() {
+                return null;
+            }
+
+            public Object getExecutableReturnValue() {
+                return null;
+            }
+
+            public Path getPropertyPath() {
+                return path;
+            }
+
+            public Object getInvalidValue() {
+                return -1;
+            }
+
+            public ConstraintDescriptor<?> getConstraintDescriptor() {
+                return null;
+            }
+
+            public <U> U unwrap(Class<U> type) {
+                return null;
+            }
         };
 
         var ex = new ConstraintViolationException("constraint violated", Set.of(cv));

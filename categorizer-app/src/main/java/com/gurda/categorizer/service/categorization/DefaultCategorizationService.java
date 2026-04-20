@@ -1,16 +1,18 @@
 package com.gurda.categorizer.service.categorization;
 
+import static com.gurda.categorizer.service.categorization.CategorizationResult.fallback;
+import static com.gurda.categorizer.service.categorization.CategorizationResult.fromAi;
+import static com.gurda.categorizer.service.categorization.CategorizationResult.fromCache;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+
 import com.gurda.categorizer.config.properties.CategorizationProperties;
 import com.gurda.categorizer.domain.enums.Category;
 import com.gurda.categorizer.service.openrouter.OpenRouterClient;
 import com.gurda.categorizer.service.openrouter.OpenRouterResponse;
 
-import static com.gurda.categorizer.service.categorization.CategorizationResult.fallback;
-import static com.gurda.categorizer.service.categorization.CategorizationResult.fromAi;
-import static com.gurda.categorizer.service.categorization.CategorizationResult.fromCache;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 

@@ -1,18 +1,23 @@
 package com.gurda.categorizer.domain.repository;
 
-import com.gurda.categorizer.domain.entity.User;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import com.gurda.categorizer.domain.entity.User;
 
 class UserRepositoryTest extends RepositoryTestBase {
 
-    @Autowired UserRepository repo;
-    @Autowired EntityManager  em;
+    @Autowired
+    UserRepository repo;
+
+    @Autowired
+    EntityManager em;
 
     // ── findById ──────────────────────────────────────────────────────────────
 

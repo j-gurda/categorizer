@@ -1,21 +1,21 @@
 package com.gurda.categorizer.it;
 
-import io.restassured.http.ContentType;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.*;
+import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
+
+import java.time.Instant;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import io.restassured.http.ContentType;
 
 /**
  * Integration tests for Spending Summary API.
@@ -36,8 +36,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
             String userId = "a1b2c3d4-0001-0001-0001-000000000001";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/users/{userId}/summary", userId)
                     .then()
                     .statusCode(200)
@@ -59,8 +58,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
                 }
                 """;
 
-            String userId = given()
-                    .contentType(ContentType.JSON)
+            String userId = given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/users")
@@ -70,8 +68,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
                     .path("id");
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/users/{userId}/summary", userId)
                     .then()
                     .statusCode(200)
@@ -92,8 +89,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
             Instant to = Instant.parse("2025-02-28T23:59:59Z");
 
             // when / then
-            given()
-                    .queryParam("from", from.toString())
+            given().queryParam("from", from.toString())
                     .queryParam("to", to.toString())
                     .when()
                     .get("/api/v1/users/{userId}/summary", userId)
@@ -114,8 +110,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
             Instant to = Instant.parse("2025-01-01T00:00:00Z");
 
             // when / then
-            given()
-                    .queryParam("from", from.toString())
+            given().queryParam("from", from.toString())
                     .queryParam("to", to.toString())
                     .when()
                     .get("/api/v1/users/{userId}/summary", userId)
@@ -131,8 +126,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
             String userId = "00000000-0000-0000-0000-000000000999";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/users/{userId}/summary", userId)
                     .then()
                     .statusCode(404)
@@ -146,8 +140,7 @@ class SpendingSummaryIntegrationTest extends IntegrationTestBase {
             String userId = "a1b2c3d4-0001-0001-0001-000000000001";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/users/{userId}/summary", userId)
                     .then()
                     .statusCode(200)

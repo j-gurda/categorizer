@@ -1,7 +1,8 @@
 package com.gurda.categorizer.it;
 
-import com.gurda.categorizer.CategorizerApplication;
-import com.github.tomakehurst.wiremock.client.WireMock;
+import static io.restassured.config.EncoderConfig.encoderConfig;
+import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -13,11 +14,11 @@ import org.testcontainers.containers.Network;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 
+import com.github.tomakehurst.wiremock.client.WireMock;
+import com.gurda.categorizer.CategorizerApplication;
+
 import io.restassured.RestAssured;
 import io.restassured.config.LogConfig;
-
-import static io.restassured.config.EncoderConfig.encoderConfig;
-import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 /**
  * Shared base for integration tests using Testcontainers.
@@ -36,9 +37,8 @@ abstract class IntegrationTestBase {
 
     static final Network NETWORK = Network.newNetwork();
 
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withNetwork(NETWORK)
-            .withNetworkAliases("postgres");
+    static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>("postgres:16-alpine").withNetwork(NETWORK).withNetworkAliases("postgres");
 
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine")
             .withNetwork(NETWORK)
@@ -70,7 +70,9 @@ abstract class IntegrationTestBase {
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         // Override OpenRouter base URL to point to WireMock container
-        registry.add("app.http-clients.clients.OPEN_ROUTER.base-url", () -> "http://" + WIREMOCK.getHost() + ":" + WIREMOCK.getFirstMappedPort());
+        registry.add(
+                "app.http-clients.clients.OPEN_ROUTER.base-url",
+                () -> "http://" + WIREMOCK.getHost() + ":" + WIREMOCK.getFirstMappedPort());
         // Override Redis for merchant cache - uses custom app.redis.clients.MERCHANT_CACHE config
         registry.add("app.redis.clients.MERCHANT_CACHE.host", REDIS::getHost);
         registry.add("app.redis.clients.MERCHANT_CACHE.port", REDIS::getFirstMappedPort);

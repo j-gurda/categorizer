@@ -1,25 +1,29 @@
 package com.gurda.categorizer.domain.repository;
 
-import com.gurda.categorizer.domain.entity.Card;
-import com.gurda.categorizer.domain.entity.User;
-import com.gurda.categorizer.domain.enums.CardStatus;
-
 import static com.gurda.categorizer.domain.enums.CardStatus.ACTIVE;
 import static com.gurda.categorizer.domain.enums.CardStatus.BLOCKED;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
 import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.math.BigDecimal;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import com.gurda.categorizer.domain.entity.Card;
+import com.gurda.categorizer.domain.entity.User;
 
 class CardRepositoryTest extends RepositoryTestBase {
 
-    @Autowired CardRepository cardRepo;
-    @Autowired UserRepository userRepo;
-    @Autowired EntityManager  em;
+    @Autowired
+    CardRepository cardRepo;
+
+    @Autowired
+    UserRepository userRepo;
+
+    @Autowired
+    EntityManager em;
 
     private User testUser;
 
@@ -91,8 +95,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     @Test
     void shouldIncrementVersionwhenCardDebited() {
         // given
-        var card = cardRepo.saveAndFlush(
-                new Card(testUser, "**** 5555", "PLN", BigDecimal.valueOf(1000)));
+        var card = cardRepo.saveAndFlush(new Card(testUser, "**** 5555", "PLN", BigDecimal.valueOf(1000)));
         assertThat(card.getVersion()).isEqualTo(0L);
 
         // when
@@ -111,8 +114,7 @@ class CardRepositoryTest extends RepositoryTestBase {
     @Test
     void shouldPersistBlockedStatuswhenBlockCalled() {
         // given
-        var card = cardRepo.saveAndFlush(
-                new Card(testUser, "**** 7777", "PLN", BigDecimal.valueOf(300)));
+        var card = cardRepo.saveAndFlush(new Card(testUser, "**** 7777", "PLN", BigDecimal.valueOf(300)));
         assertThat(card.getStatus()).isEqualTo(ACTIVE);
 
         // when

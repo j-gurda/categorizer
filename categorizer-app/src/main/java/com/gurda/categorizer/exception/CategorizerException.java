@@ -15,20 +15,20 @@ import com.gurda.categorizer.api.error.ErrorCode;
  */
 public class CategorizerException extends RuntimeException {
 
-    private final ErrorCode  errorCode;
+    private final ErrorCode errorCode;
     private final UserMessage userMessage;
 
     // ── With explicit UserMessage ─────────────────────────────────────────────
 
     public CategorizerException(ErrorCode errorCode, String message, UserMessage userMessage) {
         super(message);
-        this.errorCode   = errorCode;
+        this.errorCode = errorCode;
         this.userMessage = userMessage;
     }
 
     public CategorizerException(ErrorCode errorCode, String message, Throwable cause, UserMessage userMessage) {
         super(message, cause);
-        this.errorCode   = errorCode;
+        this.errorCode = errorCode;
         this.userMessage = userMessage;
     }
 

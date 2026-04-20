@@ -1,27 +1,29 @@
 package com.gurda.categorizer.service.card;
 
-import com.gurda.categorizer.api.request.CreateCardRequest;
-import com.gurda.categorizer.api.response.CardResponse;
-import com.gurda.categorizer.domain.entity.Card;
-import com.gurda.categorizer.domain.entity.User;
-
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_BLOCKED;
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_NOT_FOUND;
 import static com.gurda.categorizer.api.error.ErrorCode.CURRENCY_MISMATCH;
 import static com.gurda.categorizer.api.error.ErrorCode.INSUFFICIENT_FUNDS;
 import static com.gurda.categorizer.api.error.ErrorCode.USER_NOT_FOUND;
 import static com.gurda.categorizer.domain.enums.CardStatus.ACTIVE;
-import com.gurda.categorizer.domain.repository.CardRepository;
-import com.gurda.categorizer.domain.repository.UserRepository;
-import com.gurda.categorizer.exception.CategorizerException;
-import com.gurda.categorizer.exception.UserMessage;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.gurda.categorizer.api.request.CreateCardRequest;
+import com.gurda.categorizer.api.response.CardResponse;
+import com.gurda.categorizer.domain.entity.Card;
+import com.gurda.categorizer.domain.entity.User;
+import com.gurda.categorizer.domain.repository.CardRepository;
+import com.gurda.categorizer.domain.repository.UserRepository;
+import com.gurda.categorizer.exception.CategorizerException;
+import com.gurda.categorizer.exception.UserMessage;
+
+import lombok.RequiredArgsConstructor;
 
 @Service("defaultCardService")
 @RequiredArgsConstructor
@@ -36,14 +38,14 @@ class DefaultCardService implements CardService {
     @Override
     @Transactional
     public CardResponse createCard(CreateCardRequest request) {
-        User user = userRepository.findById(request.userId())
+        User user = userRepository
+                .findById(request.userId())
                 .orElseThrow(() -> new CategorizerException(
                         USER_NOT_FOUND,
                         "User not found for card creation: " + request.userId(),
-                        new UserMessage("User not found.")
-                ));
-        Card card = cardRepository.save(
-                new Card(user, generateMaskedPan(), request.currency(), request.initialBalance()));
+                        new UserMessage("User not found.")));
+        Card card =
+                cardRepository.save(new Card(user, generateMaskedPan(), request.currency(), request.initialBalance()));
         observer.onCardCreated(card.getId(), user.getId(), card.getCardNumberMasked());
         return toResponse(card);
     }
@@ -51,13 +53,11 @@ class DefaultCardService implements CardService {
     @Override
     @Transactional(readOnly = true)
     public CardResponse getCard(UUID cardId) {
-        return cardRepository.findById(cardId)
+        return cardRepository
+                .findById(cardId)
                 .map(this::toResponse)
                 .orElseThrow(() -> new CategorizerException(
-                        CARD_NOT_FOUND,
-                        "Card not found: " + cardId,
-                        new UserMessage("Card not found.")
-                ));
+                        CARD_NOT_FOUND, "Card not found: " + cardId, new UserMessage("Card not found.")));
     }
 
     /**
@@ -70,33 +70,28 @@ class DefaultCardService implements CardService {
     @Override
     @Transactional(readOnly = true)
     public void validateForTransaction(UUID cardId, BigDecimal amount, String currency) {
-        Card card = cardRepository.findById(cardId)
+        Card card = cardRepository
+                .findById(cardId)
                 .orElseThrow(() -> new CategorizerException(
-                        CARD_NOT_FOUND,
-                        "Card not found in Phase 1: " + cardId,
-                        new UserMessage("Card not found.")
-                ));
+                        CARD_NOT_FOUND, "Card not found in Phase 1: " + cardId, new UserMessage("Card not found.")));
 
         if (card.getStatus() != ACTIVE) {
             throw new CategorizerException(
                     CARD_BLOCKED,
                     "Card is blocked in Phase 1: " + cardId,
-                    new UserMessage("Your card has been blocked and cannot process transactions.")
-            );
+                    new UserMessage("Your card has been blocked and cannot process transactions."));
         }
         if (!card.getCurrency().equals(currency)) {
             throw new CategorizerException(
                     CURRENCY_MISMATCH,
                     "Currency mismatch in Phase 1: card=" + card.getCurrency() + " tx=" + currency,
-                    new UserMessage("Transaction currency does not match card currency.")
-            );
+                    new UserMessage("Transaction currency does not match card currency."));
         }
         if (card.getBalance().compareTo(amount) < 0) {
             throw new CategorizerException(
                     INSUFFICIENT_FUNDS,
                     "Insufficient funds in Phase 1: balance=" + card.getBalance() + " required=" + amount,
-                    new UserMessage("Insufficient funds on your card.")
-            );
+                    new UserMessage("Insufficient funds on your card."));
         }
     }
 
@@ -110,8 +105,7 @@ class DefaultCardService implements CardService {
                 card.getStatus().name(),
                 card.getBalance(),
                 card.getCurrency(),
-                card.getCreatedAt()
-        );
+                card.getCreatedAt());
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

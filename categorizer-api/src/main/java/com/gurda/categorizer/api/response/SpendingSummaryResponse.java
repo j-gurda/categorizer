@@ -13,5 +13,4 @@ public record SpendingSummaryResponse(
         // Inclusive lower bound of the queried period, null if unbounded.
         Instant from,
         // Inclusive upper bound of the queried period, null if unbounded.
-        Instant to
-) {}
+        Instant to) {}

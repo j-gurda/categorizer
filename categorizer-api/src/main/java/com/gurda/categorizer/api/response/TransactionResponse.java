@@ -13,8 +13,7 @@ public record TransactionResponse(
         String category,
         String status,
         Instant createdAt,
-        Metadata metadata
-) {
+        Metadata metadata) {
     /**
      * Enrichment added on the way out to record how the category was resolved.
      *

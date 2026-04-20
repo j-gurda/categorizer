@@ -8,5 +8,4 @@ public record HttpUseCaseProperties(
         int maxPerRoute,
         Duration connectTimeout,
         Duration responseTimeout,
-        Duration connectionRequestTimeout
-) {}
+        Duration connectionRequestTimeout) {}

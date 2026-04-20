@@ -1,18 +1,19 @@
 package com.gurda.categorizer.domain.entity;
 
+import java.time.Instant;
+import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
+import org.hibernate.annotations.CreationTimestamp;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-
-import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "users")
@@ -36,7 +37,7 @@ public class User {
     private Instant createdAt;
 
     public User(String name, String email) {
-        this.name  = name;
+        this.name = name;
         this.email = email;
     }
 }

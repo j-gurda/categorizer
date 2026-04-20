@@ -1,11 +1,11 @@
 package com.gurda.categorizer.service.categorization;
 
-import com.gurda.categorizer.domain.enums.Category;
-
 import static com.gurda.categorizer.domain.enums.Category.OTHER;
 import static com.gurda.categorizer.service.categorization.CategorizationSource.AI;
 import static com.gurda.categorizer.service.categorization.CategorizationSource.CACHE;
 import static com.gurda.categorizer.service.categorization.CategorizationSource.FALLBACK;
+
+import com.gurda.categorizer.domain.enums.Category;
 
 /**
  * Outcome of merchant categorization — carries both the resolved

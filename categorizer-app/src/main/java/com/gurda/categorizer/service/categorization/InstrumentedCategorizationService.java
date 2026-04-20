@@ -1,11 +1,12 @@
 package com.gurda.categorizer.service.categorization;
 
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Decorator that wraps {@link DefaultCategorizationService} with a timer whose
@@ -25,6 +26,7 @@ class InstrumentedCategorizationService implements CategorizationService {
 
     @Qualifier("defaultCategorizationService")
     private final CategorizationService delegate;
+
     private final MeterRegistry meterRegistry;
 
     @Override
@@ -39,9 +41,7 @@ class InstrumentedCategorizationService implements CategorizationService {
             outcome = "error";
             throw e;
         } finally {
-            sample.stop(Timer.builder(METRIC)
-                    .tag("outcome", outcome)
-                    .register(meterRegistry));
+            sample.stop(Timer.builder(METRIC).tag("outcome", outcome).register(meterRegistry));
         }
     }
 }

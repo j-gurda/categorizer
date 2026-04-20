@@ -1,16 +1,18 @@
 package com.gurda.categorizer.service.user;
 
-import com.gurda.categorizer.api.request.CreateUserRequest;
-import com.gurda.categorizer.api.response.SpendingSummaryResponse;
-import com.gurda.categorizer.api.response.UserResponse;
-import com.gurda.categorizer.service.instrumentation.ServiceTimer;
-import lombok.RequiredArgsConstructor;
+import java.time.Instant;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
-import java.util.UUID;
+import com.gurda.categorizer.api.request.CreateUserRequest;
+import com.gurda.categorizer.api.response.SpendingSummaryResponse;
+import com.gurda.categorizer.api.response.UserResponse;
+import com.gurda.categorizer.service.instrumentation.ServiceTimer;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @Primary
@@ -21,6 +23,7 @@ class InstrumentedUserService implements UserService {
 
     @Qualifier("defaultUserService")
     private final UserService delegate;
+
     private final ServiceTimer timer;
 
     @Override
@@ -35,7 +38,7 @@ class InstrumentedUserService implements UserService {
 
     @Override
     public SpendingSummaryResponse getSpendingSummary(UUID userId, Instant from, Instant to, String currency) {
-        return timer.record(SERVICE, "getSpendingSummary",
-                () -> delegate.getSpendingSummary(userId, from, to, currency));
+        return timer.record(
+                SERVICE, "getSpendingSummary", () -> delegate.getSpendingSummary(userId, from, to, currency));
     }
 }

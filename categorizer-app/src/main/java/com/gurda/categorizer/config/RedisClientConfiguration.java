@@ -1,10 +1,12 @@
 package com.gurda.categorizer.config;
 
-import com.gurda.categorizer.config.properties.RedisClientsProperties;
-import com.gurda.categorizer.config.properties.RedisUseCaseProperties;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import com.gurda.categorizer.config.properties.RedisClientsProperties;
+import com.gurda.categorizer.config.properties.RedisUseCaseProperties;
+
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.JedisPoolConfig;
 

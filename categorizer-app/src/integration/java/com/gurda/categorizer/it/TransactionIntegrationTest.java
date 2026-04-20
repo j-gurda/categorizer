@@ -1,21 +1,19 @@
 package com.gurda.categorizer.it;
 
-import com.gurda.categorizer.CategorizerApplication;
-import com.github.tomakehurst.wiremock.client.WireMock;
-import io.restassured.http.ContentType;
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.*;
+import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
+
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Value;
 
-import java.util.UUID;
-
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.equalTo;
-import static org.hamcrest.CoreMatchers.*;
-import static org.hamcrest.Matchers.everyItem;
+import io.restassured.http.ContentType;
 
 /**
  * Integration tests for Transaction API (split-phase flow).
@@ -60,8 +58,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -93,8 +90,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -118,8 +114,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -143,8 +138,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -168,8 +162,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -193,8 +186,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -229,8 +221,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId, merchantName);
 
             // First request - should call AI
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody1)
                     .when()
                     .post("/api/v1/transactions")
@@ -240,8 +231,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                     .body("metadata.categorySource", equalTo("AI"));
 
             // Second request - should use cache, NO WireMock call
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody2)
                     .when()
                     .post("/api/v1/transactions")
@@ -255,9 +245,8 @@ class TransactionIntegrationTest extends IntegrationTestBase {
         @DisplayName("shouldFallbackToOther_whenAiFails")
         void shouldFallbackToOtherwhenAiFails() {
             // given — configure WireMock to return 500
-            WIRE_MOCK_CLIENT.register(post(urlEqualTo("/chat/completions"))
-                    .willReturn(aResponse()
-                            .withStatus(500)));
+            WIRE_MOCK_CLIENT.register(
+                    post(urlEqualTo("/chat/completions")).willReturn(aResponse().withStatus(500)));
 
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
             String requestBody = """
@@ -270,8 +259,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
                 """.formatted(cardId);
 
             // when / then — should still succeed with fallback
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/transactions")
@@ -293,8 +281,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
             String txId = "c1000000-0001-0001-0001-000000000001";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/transactions/{transactionId}", txId)
                     .then()
                     .statusCode(200)
@@ -314,8 +301,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
             String txId = UUID.randomUUID().toString();
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/transactions/{transactionId}", txId)
                     .then()
                     .statusCode(404)
@@ -331,8 +317,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
         @DisplayName("shouldReturn400_whenCardIdMissing")
         void shouldReturn400_whenCardIdMissing() {
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/transactions")
                     .then()
                     .statusCode(400)
@@ -346,8 +331,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
             String cardId = "00000000-0000-0000-0000-000000000999";
 
             // when / then
-            given()
-                    .queryParam("cardId", cardId)
+            given().queryParam("cardId", cardId)
                     .when()
                     .get("/api/v1/transactions")
                     .then()
@@ -362,8 +346,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
 
             // when / then — filter by GROCERIES category
-            given()
-                    .queryParam("cardId", cardId)
+            given().queryParam("cardId", cardId)
                     .queryParam("category", "GROCERIES")
                     .queryParam("page", 0)
                     .queryParam("size", 10)
@@ -385,8 +368,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
 
             // when / then — page 0 with size 2
-            given()
-                    .queryParam("cardId", cardId)
+            given().queryParam("cardId", cardId)
                     .queryParam("page", 0)
                     .queryParam("size", 2)
                     .when()

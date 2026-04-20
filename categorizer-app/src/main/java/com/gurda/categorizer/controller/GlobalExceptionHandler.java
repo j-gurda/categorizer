@@ -1,11 +1,15 @@
 package com.gurda.categorizer.controller;
 
-import com.gurda.categorizer.api.error.ErrorCode;
-import com.gurda.categorizer.exception.CategorizerException;
-
 import static com.gurda.categorizer.api.error.ErrorCode.INTERNAL_ERROR;
 import static com.gurda.categorizer.api.error.ErrorCode.INVALID_INPUT;
+import static org.springframework.http.HttpStatus.*;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import jakarta.validation.ConstraintViolationException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -13,18 +17,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-import static org.springframework.http.HttpStatus.*;
+import com.gurda.categorizer.api.error.ErrorCode;
+import com.gurda.categorizer.exception.CategorizerException;
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
@@ -38,19 +38,12 @@ class GlobalExceptionHandler {
      */
     private static HttpStatus toHttpStatus(ErrorCode code) {
         return switch (code) {
-            case INVALID_INPUT,
-                 CURRENCY_MISMATCH       -> BAD_REQUEST;
-            case INSUFFICIENT_FUNDS      -> PAYMENT_REQUIRED;
-            case USER_NOT_FOUND,
-                 CARD_NOT_FOUND,
-                 TRANSACTION_NOT_FOUND   -> NOT_FOUND;
-            case USER_ALREADY_EXISTS,
-                 CARD_BLOCKED,
-                 CONCURRENT_MODIFICATION -> CONFLICT;
-            case INTERNAL_ERROR          -> INTERNAL_SERVER_ERROR;
-            case AI_UNAVAILABLE,
-                 CACHE_UNAVAILABLE,
-                 DB_UNAVAILABLE          -> SERVICE_UNAVAILABLE;
+            case INVALID_INPUT, CURRENCY_MISMATCH -> BAD_REQUEST;
+            case INSUFFICIENT_FUNDS -> PAYMENT_REQUIRED;
+            case USER_NOT_FOUND, CARD_NOT_FOUND, TRANSACTION_NOT_FOUND -> NOT_FOUND;
+            case USER_ALREADY_EXISTS, CARD_BLOCKED, CONCURRENT_MODIFICATION -> CONFLICT;
+            case INTERNAL_ERROR -> INTERNAL_SERVER_ERROR;
+            case AI_UNAVAILABLE, CACHE_UNAVAILABLE, DB_UNAVAILABLE -> SERVICE_UNAVAILABLE;
         };
     }
 
@@ -114,11 +107,11 @@ class GlobalExceptionHandler {
     private static ProblemDetail buildProblemDetail(
             HttpStatus status, ErrorCode errorCode, String detail, String userMessage) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
-        pd.setProperty("errorCode",   errorCode.name());
+        pd.setProperty("errorCode", errorCode.name());
         pd.setProperty("userMessage", userMessage);
-        pd.setProperty("timestamp",   Instant.now().toString());
+        pd.setProperty("timestamp", Instant.now().toString());
         String requestId = MDC.get("requestId");
-        pd.setProperty("requestId",   requestId != null ? requestId : "none");
+        pd.setProperty("requestId", requestId != null ? requestId : "none");
         return pd;
     }
 
@@ -132,14 +125,15 @@ class GlobalExceptionHandler {
     ResponseEntity<ProblemDetail> handleMissingParameter(MissingServletRequestParameterException ex) {
         String detail = "Missing required parameter: " + ex.getParameterName();
         log.warn("Missing parameter: {}", ex.getParameterName());
-        return toResponseEntity(BAD_REQUEST, buildProblemDetail(
-                BAD_REQUEST, INVALID_INPUT, detail, "Missing required parameter"));
+        return toResponseEntity(
+                BAD_REQUEST, buildProblemDetail(BAD_REQUEST, INVALID_INPUT, detail, "Missing required parameter"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ProblemDetail> handleMessageNotReadable(HttpMessageNotReadableException ex) {
         log.warn("Malformed request body: {}", ex.getMessage());
-        return toResponseEntity(BAD_REQUEST, buildProblemDetail(
-                BAD_REQUEST, INVALID_INPUT, "Malformed JSON request body", "Invalid request body"));
+        return toResponseEntity(
+                BAD_REQUEST,
+                buildProblemDetail(BAD_REQUEST, INVALID_INPUT, "Malformed JSON request body", "Invalid request body"));
     }
 }

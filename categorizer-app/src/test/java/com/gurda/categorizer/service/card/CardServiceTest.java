@@ -1,25 +1,6 @@
 package com.gurda.categorizer.service.card;
 
-import com.gurda.categorizer.api.request.CreateCardRequest;
-
 import static com.gurda.categorizer.api.error.ErrorCode.*;
-import com.gurda.categorizer.api.response.CardResponse;
-import com.gurda.categorizer.domain.entity.Card;
-import com.gurda.categorizer.domain.entity.User;
-import com.gurda.categorizer.domain.repository.CardRepository;
-import com.gurda.categorizer.domain.repository.UserRepository;
-import com.gurda.categorizer.exception.CategorizerException;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import java.math.BigDecimal;
-import java.util.Optional;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,14 +10,39 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import com.gurda.categorizer.api.request.CreateCardRequest;
+import com.gurda.categorizer.api.response.CardResponse;
+import com.gurda.categorizer.domain.entity.Card;
+import com.gurda.categorizer.domain.entity.User;
+import com.gurda.categorizer.domain.repository.CardRepository;
+import com.gurda.categorizer.domain.repository.UserRepository;
+import com.gurda.categorizer.exception.CategorizerException;
+
 @ExtendWith(MockitoExtension.class)
 class CardServiceTest {
 
-    @Mock CardRepository cardRepository;
-    @Mock UserRepository userRepository;
-    @Mock CardServiceObserver observer;
+    @Mock
+    CardRepository cardRepository;
 
-    @InjectMocks DefaultCardService cardService;
+    @Mock
+    UserRepository userRepository;
+
+    @Mock
+    CardServiceObserver observer;
+
+    @InjectMocks
+    DefaultCardService cardService;
 
     @Test
     void shouldCreateCardwhenUserExists() {
@@ -68,8 +74,8 @@ class CardServiceTest {
 
         assertThatThrownBy(() -> cardService.createCard(request))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(USER_NOT_FOUND));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(USER_NOT_FOUND));
         verifyNoInteractions(observer);
     }
 
@@ -95,8 +101,8 @@ class CardServiceTest {
 
         assertThatThrownBy(() -> cardService.getCard(cardId))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(CARD_NOT_FOUND));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_NOT_FOUND));
     }
 
     @Test
@@ -109,8 +115,8 @@ class CardServiceTest {
 
         assertThatThrownBy(() -> cardService.validateForTransaction(cardId, new BigDecimal("100.00"), "PLN"))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(CARD_BLOCKED));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_BLOCKED));
     }
 
     @Test
@@ -122,8 +128,8 @@ class CardServiceTest {
 
         assertThatThrownBy(() -> cardService.validateForTransaction(cardId, new BigDecimal("100.00"), "EUR"))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(CURRENCY_MISMATCH));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CURRENCY_MISMATCH));
     }
 
     @Test
@@ -135,8 +141,8 @@ class CardServiceTest {
 
         assertThatThrownBy(() -> cardService.validateForTransaction(cardId, new BigDecimal("100.00"), "PLN"))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(INSUFFICIENT_FUNDS));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(INSUFFICIENT_FUNDS));
     }
 
     @Test
@@ -157,8 +163,7 @@ class CardServiceTest {
         when(userRepository.findById(any())).thenReturn(Optional.of(user));
         when(cardRepository.save(any(Card.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        CardResponse response = cardService.createCard(
-                new CreateCardRequest(userId, BigDecimal.ZERO, "PLN"));
+        CardResponse response = cardService.createCard(new CreateCardRequest(userId, BigDecimal.ZERO, "PLN"));
 
         assertThat(response.cardNumberMasked()).matches("\\*{4} \\*{4} \\*{4} \\d{4}");
     }

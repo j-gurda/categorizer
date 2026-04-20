@@ -1,10 +1,29 @@
 package com.gurda.categorizer.service.user;
 
-import com.gurda.categorizer.api.request.CreateUserRequest;
-
 import static com.gurda.categorizer.api.error.ErrorCode.*;
 import static com.gurda.categorizer.domain.enums.Category.DINING;
 import static com.gurda.categorizer.domain.enums.Category.GROCERIES;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import com.gurda.categorizer.api.request.CreateUserRequest;
 import com.gurda.categorizer.api.response.SpendingSummaryResponse;
 import com.gurda.categorizer.api.response.UserResponse;
 import com.gurda.categorizer.domain.entity.Card;
@@ -14,35 +33,21 @@ import com.gurda.categorizer.domain.enums.Category;
 import com.gurda.categorizer.domain.repository.TransactionRepository;
 import com.gurda.categorizer.domain.repository.UserRepository;
 import com.gurda.categorizer.exception.CategorizerException;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
-    @Mock UserRepository userRepository;
-    @Mock TransactionRepository transactionRepository;
-    @Mock UserServiceObserver observer;
+    @Mock
+    UserRepository userRepository;
 
-    @InjectMocks DefaultUserService userService;
+    @Mock
+    TransactionRepository transactionRepository;
+
+    @Mock
+    UserServiceObserver observer;
+
+    @InjectMocks
+    DefaultUserService userService;
 
     @Test
     void shouldCreateUserwhenEmailIsNew() {
@@ -67,8 +72,8 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.createUser(request))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(USER_ALREADY_EXISTS));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(USER_ALREADY_EXISTS));
         verifyNoInteractions(observer);
     }
 
@@ -92,8 +97,8 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.getUser(userId))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(USER_NOT_FOUND));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(USER_NOT_FOUND));
     }
 
     @Test
@@ -136,8 +141,8 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.getSpendingSummary(userId, null, null, "PLN"))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(USER_NOT_FOUND));
+                .satisfies(ex ->
+                        assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(USER_NOT_FOUND));
     }
 
     private Transaction buildTransaction(Category category, BigDecimal amount, String currency) {

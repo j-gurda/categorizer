@@ -1,8 +1,10 @@
 package com.gurda.categorizer.config;
 
-import com.gurda.categorizer.config.properties.HttpClientsProperties;
-import com.gurda.categorizer.config.properties.HttpUseCaseProperties;
-import com.gurda.categorizer.config.properties.OpenRouterProperties;
+import static com.gurda.categorizer.config.HttpClientUseCase.OPEN_ROUTER;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -16,10 +18,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-import static com.gurda.categorizer.config.HttpClientUseCase.OPEN_ROUTER;
-import static org.springframework.http.HttpHeaders.AUTHORIZATION;
-import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
-import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+import com.gurda.categorizer.config.properties.HttpClientsProperties;
+import com.gurda.categorizer.config.properties.HttpUseCaseProperties;
+import com.gurda.categorizer.config.properties.OpenRouterProperties;
 
 @Configuration(proxyBeanMethods = false)
 class HttpClientConfiguration {

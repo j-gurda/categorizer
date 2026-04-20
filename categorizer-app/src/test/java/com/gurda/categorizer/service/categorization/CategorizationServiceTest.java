@@ -5,20 +5,6 @@ import static com.gurda.categorizer.domain.enums.Category.*;
 import static com.gurda.categorizer.service.categorization.CategorizationSource.AI;
 import static com.gurda.categorizer.service.categorization.CategorizationSource.CACHE;
 import static com.gurda.categorizer.service.categorization.CategorizationSource.FALLBACK;
-import com.gurda.categorizer.config.properties.CategorizationProperties;
-import com.gurda.categorizer.exception.CategorizerException;
-import com.gurda.categorizer.service.openrouter.OpenRouterClient;
-import com.gurda.categorizer.service.openrouter.OpenRouterResponse;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import redis.clients.jedis.Jedis;
-import redis.clients.jedis.JedisPool;
-
-import java.time.Duration;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -29,13 +15,36 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.gurda.categorizer.config.properties.CategorizationProperties;
+import com.gurda.categorizer.exception.CategorizerException;
+import com.gurda.categorizer.service.openrouter.OpenRouterClient;
+import com.gurda.categorizer.service.openrouter.OpenRouterResponse;
+
+import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+
 @ExtendWith(MockitoExtension.class)
 class CategorizationServiceTest {
 
-    @Mock JedisPool merchantCachePool;
-    @Mock Jedis jedis;
-    @Mock OpenRouterClient openRouterClient;
-    @Mock CategorizationServiceObserver observer;
+    @Mock
+    JedisPool merchantCachePool;
+
+    @Mock
+    Jedis jedis;
+
+    @Mock
+    OpenRouterClient openRouterClient;
+
+    @Mock
+    CategorizationServiceObserver observer;
 
     DefaultCategorizationService service;
 
@@ -106,8 +115,7 @@ class CategorizationServiceTest {
     @Test
     void shouldReturnFallbackwhenAiThrows() {
         when(jedis.get(anyString())).thenReturn(null);
-        when(openRouterClient.categorize(anyString()))
-                .thenThrow(new CategorizerException(AI_UNAVAILABLE, "down"));
+        when(openRouterClient.categorize(anyString())).thenThrow(new CategorizerException(AI_UNAVAILABLE, "down"));
 
         CategorizationResult result = service.categorize("SomeMerchant");
 

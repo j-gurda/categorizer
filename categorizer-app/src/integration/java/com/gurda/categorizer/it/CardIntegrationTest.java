@@ -1,12 +1,13 @@
 package com.gurda.categorizer.it;
 
-import io.restassured.http.ContentType;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
+import io.restassured.http.ContentType;
 
 /**
  * Integration tests for Card Management API.
@@ -33,8 +34,7 @@ class CardIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/cards")
@@ -63,8 +63,7 @@ class CardIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/cards")
@@ -86,8 +85,7 @@ class CardIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/cards")
@@ -109,8 +107,7 @@ class CardIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/cards")
@@ -132,8 +129,7 @@ class CardIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/cards")
@@ -154,8 +150,7 @@ class CardIntegrationTest extends IntegrationTestBase {
             String cardId = "b1b2c3d4-0001-0001-0001-000000000001";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/cards/{cardId}", cardId)
                     .then()
                     .statusCode(200)
@@ -174,8 +169,7 @@ class CardIntegrationTest extends IntegrationTestBase {
             String cardId = "00000000-0000-0000-0000-000000000999";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/cards/{cardId}", cardId)
                     .then()
                     .statusCode(404)
@@ -189,8 +183,7 @@ class CardIntegrationTest extends IntegrationTestBase {
             String cardId = "b1b2c3d4-0002-0002-0002-000000000002";
 
             // when / then
-            given()
-                    .when()
+            given().when()
                     .get("/api/v1/cards/{cardId}", cardId)
                     .then()
                     .statusCode(200)

@@ -1,19 +1,17 @@
 package com.gurda.categorizer.domain.repository;
 
-import com.gurda.categorizer.domain.entity.Transaction;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.lang.Nullable;
-
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface TransactionRepository
-        extends JpaRepository<Transaction, UUID>, JpaSpecificationExecutor<Transaction> {
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.gurda.categorizer.domain.entity.Transaction;
+
+public interface TransactionRepository extends JpaRepository<Transaction, UUID>, JpaSpecificationExecutor<Transaction> {
 
     /** Ownership check — ensures the transaction belongs to the given card. */
     Optional<Transaction> findByIdAndCardId(UUID id, UUID cardId);
@@ -23,11 +21,8 @@ public interface TransactionRepository
      * filtered by currency and an optional date range.
      * Null {@code from}/{@code to} means unbounded on that side.
      */
-    @Query("SELECT t FROM Transaction t JOIN FETCH t.card c " +
-            "WHERE c.user.id = :userId " +
-            "AND t.status = 'COMPLETED' " +
-            "AND t.currency = :currency")
-    List<Transaction> findCompletedByUserIdInRange(
-            @Param("userId") UUID userId,
-            @Param("currency") String currency);
+    @Query("SELECT t FROM Transaction t JOIN FETCH t.card c " + "WHERE c.user.id = :userId "
+            + "AND t.status = 'COMPLETED' "
+            + "AND t.currency = :currency")
+    List<Transaction> findCompletedByUserIdInRange(@Param("userId") UUID userId, @Param("currency") String currency);
 }

@@ -1,12 +1,13 @@
 package com.gurda.categorizer.it;
 
-import io.restassured.http.ContentType;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
+import io.restassured.http.ContentType;
 
 /**
  * Integration tests for User Management API.
@@ -35,8 +36,7 @@ class UserIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/users")
@@ -60,8 +60,7 @@ class UserIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then — alice@example.com exists in seed data (V4__seed.sql)
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/users")
@@ -83,8 +82,7 @@ class UserIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/users")
@@ -106,8 +104,7 @@ class UserIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/users")
@@ -128,8 +125,7 @@ class UserIntegrationTest extends IntegrationTestBase {
                 """;
 
             // when / then
-            given()
-                    .contentType(ContentType.JSON)
+            given().contentType(ContentType.JSON)
                     .body(requestBody)
                     .when()
                     .post("/api/v1/users")

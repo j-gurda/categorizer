@@ -1,9 +1,11 @@
 package com.gurda.categorizer.domain.entity;
 
-import com.gurda.categorizer.domain.enums.CardStatus;
-
 import static com.gurda.categorizer.domain.enums.CardStatus.ACTIVE;
 import static com.gurda.categorizer.domain.enums.CardStatus.BLOCKED;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,14 +18,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+
+import org.hibernate.annotations.CreationTimestamp;
+
+import com.gurda.categorizer.domain.enums.CardStatus;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "cards")
@@ -61,11 +63,11 @@ public class Card {
     private Instant createdAt;
 
     public Card(User user, String cardNumberMasked, String currency, BigDecimal initialBalance) {
-        this.user             = user;
+        this.user = user;
         this.cardNumberMasked = cardNumberMasked;
-        this.currency         = currency;
-        this.balance          = initialBalance;
-        this.status           = ACTIVE;
+        this.currency = currency;
+        this.balance = initialBalance;
+        this.status = ACTIVE;
     }
 
     // ── Domain mutations ──────────────────────────────────────────────────────

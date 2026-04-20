@@ -1,10 +1,11 @@
 package com.gurda.categorizer.domain.repository;
 
-import com.gurda.categorizer.domain.entity.User;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.gurda.categorizer.domain.entity.User;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
 

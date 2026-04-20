@@ -1,8 +1,8 @@
 package com.gurda.categorizer.service.openrouter;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Minimal response body for the OpenRouter / OpenAI-compatible chat completions endpoint.
@@ -11,9 +11,10 @@ import java.util.List;
  */
 record OpenRouterChatResponse(List<Choice> choices, Usage usage) {
     record Choice(Message message) {}
+
     record Message(String content) {}
+
     record Usage(
-            @JsonProperty("prompt_tokens")     int promptTokens,
-            @JsonProperty("completion_tokens") int completionTokens
-    ) {}
+            @JsonProperty("prompt_tokens") int promptTokens,
+            @JsonProperty("completion_tokens") int completionTokens) {}
 }

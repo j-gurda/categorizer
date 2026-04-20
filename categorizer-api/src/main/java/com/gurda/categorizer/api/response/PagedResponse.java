@@ -8,11 +8,4 @@ import java.util.List;
  * Defined here (no Spring dependency) so API-module consumers can deserialize
  * paginated responses without pulling in Spring Data.
  */
-public record PagedResponse<T>(
-        List<T> content,
-        int page,
-        int size,
-        long totalElements,
-        int totalPages,
-        boolean last
-) {}
+public record PagedResponse<T>(List<T> content, int page, int size, long totalElements, int totalPages, boolean last) {}
