@@ -1,12 +1,9 @@
 # Smart Transaction Categorizer
 
-A Spring Boot service that accepts payment transactions, categorizes each
-merchant using an AI model (via OpenRouter), caches the result in Redis, and
-exposes a per-user spending summary broken down by category. The interesting
-part is not the categorizer itself — it is the surrounding machinery: a
-split-phase transaction flow that never holds a database connection during the
-AI call, explicit connection pools sized for virtual threads, and observability
-on every service boundary.
+A demo project that shows how to integrate an LLM into a real payment
+transaction flow. Users open cards, post transactions, and get a spending
+summary broken down by category — with merchant names classified automatically
+by an AI model on first sight and served from cache on every subsequent hit.
 
 **Not in scope** (deliberately skipped, would be first up in a follow-up):
 
@@ -15,6 +12,20 @@ on every service boundary.
 - Multi-currency FX — each card operates in a single currency
 - Event publishing / outbox — transactions are persisted synchronously
 - Horizontal-scale concerns (distributed locking, idempotency keys)
+
+### Technical summary
+
+A Spring Boot service (Java 25, virtual threads) that accepts payment
+transactions via a REST API, categorizes each merchant using an AI model
+(OpenRouter), caches the result in Redis (24 h TTL), persists the transaction
+in PostgreSQL, and exposes a per-user spending summary broken down by category.
+
+The core implementation challenge is the split-phase transaction flow: the DB
+connection is released before the AI call is made, so a slow or flaky
+OpenRouter response never starves the connection pool or holds a write lock.
+Connection pools (HikariCP, Jedis, Apache HttpClient) are explicitly sized for
+high virtual-thread concurrency. Every service boundary is instrumented with
+Micrometer metrics and correlated log traces via a request-scoped MDC.
 
 ---
 
