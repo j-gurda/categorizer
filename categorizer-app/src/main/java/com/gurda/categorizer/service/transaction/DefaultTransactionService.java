@@ -1,4 +1,4 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.transaction;
 
 import com.gurda.categorizer.api.request.CreateTransactionRequest;
 
@@ -15,6 +15,10 @@ import com.gurda.categorizer.domain.repository.TransactionRepository;
 import com.gurda.categorizer.domain.specification.TransactionSpecification;
 import com.gurda.categorizer.exception.CategorizerException;
 import com.gurda.categorizer.exception.UserMessage;
+import com.gurda.categorizer.service.card.CardService;
+import com.gurda.categorizer.service.categorization.CategorizationResult;
+import com.gurda.categorizer.service.categorization.CategorizationService;
+import com.gurda.categorizer.service.categorization.CategorizationSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -44,9 +48,9 @@ import java.util.UUID;
  * </ul>
  */
 @Slf4j
-@Service
+@Service("defaultTransactionService")
 @RequiredArgsConstructor
-public class TransactionService {
+class DefaultTransactionService implements TransactionService {
 
     private final CardService cardService;
     private final CategorizationService categorizationService;
@@ -56,6 +60,7 @@ public class TransactionService {
 
     // ── Commands ──────────────────────────────────────────────────────────────
 
+    @Override
     public TransactionResponse createTransaction(CreateTransactionRequest request) {
         // Phase 1 — read-only TX: validate card is usable
         cardService.validateForTransaction(
@@ -79,6 +84,7 @@ public class TransactionService {
 
     // ── Queries ───────────────────────────────────────────────────────────────
 
+    @Override
     @Transactional(readOnly = true)
     public TransactionResponse getTransaction(UUID transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId)
@@ -90,6 +96,7 @@ public class TransactionService {
         return toResponse(transaction, null);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public PagedResponse<TransactionResponse> listTransactions(
             UUID cardId,
@@ -106,13 +113,13 @@ public class TransactionService {
             );
         }
 
-        Category categoryEnum = parseEnum(category, Category.class, "category");
+        Category categoryEnum         = parseEnum(category, Category.class, "category");
         TransactionStatus statusEnum  = parseEnum(status, TransactionStatus.class, "status");
 
         Specification<Transaction> spec = TransactionSpecification.buildFilter(
                 cardId, categoryEnum, statusEnum, from, to, minAmount, maxAmount);
 
-        Pageable pageable  = PageRequest.of(page, size, parseSort(sort));
+        Pageable pageable      = PageRequest.of(page, size, parseSort(sort));
         Page<Transaction> pageResult = transactionRepository.findAll(spec, pageable);
 
         List<TransactionResponse> content = pageResult.getContent().stream()

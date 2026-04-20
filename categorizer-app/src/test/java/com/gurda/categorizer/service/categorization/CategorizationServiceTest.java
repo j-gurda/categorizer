@@ -1,12 +1,14 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.categorization;
 
 import static com.gurda.categorizer.api.error.ErrorCode.AI_UNAVAILABLE;
 import static com.gurda.categorizer.domain.enums.Category.*;
-import static com.gurda.categorizer.service.CategorizationSource.AI;
-import static com.gurda.categorizer.service.CategorizationSource.CACHE;
-import static com.gurda.categorizer.service.CategorizationSource.FALLBACK;
+import static com.gurda.categorizer.service.categorization.CategorizationSource.AI;
+import static com.gurda.categorizer.service.categorization.CategorizationSource.CACHE;
+import static com.gurda.categorizer.service.categorization.CategorizationSource.FALLBACK;
 import com.gurda.categorizer.config.properties.CategorizationProperties;
 import com.gurda.categorizer.exception.CategorizerException;
+import com.gurda.categorizer.service.openrouter.OpenRouterClient;
+import com.gurda.categorizer.service.openrouter.OpenRouterResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,26 +35,21 @@ class CategorizationServiceTest {
     @Mock Jedis jedis;
     @Mock OpenRouterClient openRouterClient;
 
-    CategorizationService service;
+    DefaultCategorizationService service;
 
     @BeforeEach
     void setUp() {
         var categorizationProps = new CategorizationProperties(Duration.ofHours(24));
-        service = new CategorizationService(merchantCachePool, openRouterClient, categorizationProps);
+        service = new DefaultCategorizationService(merchantCachePool, openRouterClient, categorizationProps);
         when(merchantCachePool.getResource()).thenReturn(jedis);
     }
 
-    // ── Cache hit ─────────────────────────────────────────────────────────────
-
     @Test
     void shouldReturnCachedCategorywhenCacheHit() {
-        // given
         when(jedis.get("merchant:category:lidl")).thenReturn("GROCERIES");
 
-        // when
         CategorizationResult result = service.categorize("Lidl");
 
-        // then
         assertThat(result.category()).isEqualTo(GROCERIES);
         assertThat(result.source()).isEqualTo(CACHE);
         verify(openRouterClient, never()).categorize(any());
@@ -60,106 +57,78 @@ class CategorizationServiceTest {
 
     @Test
     void shouldEvictCorruptEntryandFallThroughToAi_whenCachedValueIsInvalid() {
-        // given
         when(jedis.get("merchant:category:lidl")).thenReturn("INVALID_CATEGORY");
-        when(openRouterClient.categorize("Lidl")).thenReturn(GROCERIES);
+        when(openRouterClient.categorize("Lidl")).thenReturn(new OpenRouterResponse(GROCERIES, 10, 3));
 
-        // when
         CategorizationResult result = service.categorize("Lidl");
 
-        // then — corrupt entry evicted, AI consulted
         verify(jedis).del("merchant:category:lidl");
         assertThat(result.category()).isEqualTo(GROCERIES);
         assertThat(result.source()).isEqualTo(AI);
     }
 
-    // ── AI path ───────────────────────────────────────────────────────────────
-
     @Test
     void shouldReturnAiCategorywhenCacheMiss() {
-        // given
         when(jedis.get(anyString())).thenReturn(null);
-        when(openRouterClient.categorize("Starbucks")).thenReturn(DINING);
+        when(openRouterClient.categorize("Starbucks")).thenReturn(new OpenRouterResponse(DINING, 12, 2));
 
-        // when
         CategorizationResult result = service.categorize("Starbucks");
 
-        // then
         assertThat(result.category()).isEqualTo(DINING);
         assertThat(result.source()).isEqualTo(AI);
     }
 
     @Test
     void shouldCacheAiResultwhenAiSucceeds() {
-        // given
         when(jedis.get(anyString())).thenReturn(null);
-        when(openRouterClient.categorize("Uber")).thenReturn(TRANSPORT);
+        when(openRouterClient.categorize("Uber")).thenReturn(new OpenRouterResponse(TRANSPORT, 11, 2));
 
-        // when
         service.categorize("Uber");
 
-        // then — category written to Redis with the configured TTL
         verify(jedis).setex(eq("merchant:category:uber"), anyLong(), eq("TRANSPORT"));
     }
 
     @Test
     void shouldReturnOtherwhenAiReturnsOther() {
-        // given — AI couldn't resolve a specific category (e.g. unrecognised merchant)
         when(jedis.get(anyString())).thenReturn(null);
-        when(openRouterClient.categorize("SomeMerchant")).thenReturn(OTHER);
+        when(openRouterClient.categorize("SomeMerchant")).thenReturn(new OpenRouterResponse(OTHER, 10, 2));
 
-        // when
         CategorizationResult result = service.categorize("SomeMerchant");
 
-        // then — source is AI (we still called the AI, it just said OTHER)
         assertThat(result.category()).isEqualTo(OTHER);
         assertThat(result.source()).isEqualTo(AI);
     }
 
-    // ── Fallback paths ────────────────────────────────────────────────────────
-
     @Test
     void shouldReturnFallbackwhenAiThrows() {
-        // given
         when(jedis.get(anyString())).thenReturn(null);
         when(openRouterClient.categorize(anyString()))
                 .thenThrow(new CategorizerException(AI_UNAVAILABLE, "down"));
 
-        // when
         CategorizationResult result = service.categorize("SomeMerchant");
 
-        // then
         assertThat(result.category()).isEqualTo(OTHER);
         assertThat(result.source()).isEqualTo(FALLBACK);
     }
 
     @Test
     void shouldFallThroughToAiwhenRedisLookupThrows() {
-        // given — Redis pool throws on both tryCache and writeCache
-        when(merchantCachePool.getResource())
-                .thenThrow(new RuntimeException("Redis unavailable"));
-        when(openRouterClient.categorize(anyString())).thenReturn(DINING);
+        when(merchantCachePool.getResource()).thenThrow(new RuntimeException("Redis unavailable"));
+        when(openRouterClient.categorize(anyString())).thenReturn(new OpenRouterResponse(DINING, 12, 2));
 
-        // when
         CategorizationResult result = service.categorize("AnyMerchant");
 
-        // then — Redis failed but AI succeeded; writeCache failure is swallowed
         assertThat(result.category()).isEqualTo(DINING);
         assertThat(result.source()).isEqualTo(AI);
     }
 
     @Test
     void shouldReturnFallbackwhenBothRedisAndAiFail() {
-        // given
-        when(merchantCachePool.getResource())
-                .thenThrow(new RuntimeException("Redis unavailable"));
-        when(openRouterClient.categorize(anyString()))
-                .thenThrow(new RuntimeException("AI unavailable"));
+        when(merchantCachePool.getResource()).thenThrow(new RuntimeException("Redis unavailable"));
+        when(openRouterClient.categorize(anyString())).thenThrow(new RuntimeException("AI unavailable"));
 
-        // when
         CategorizationResult result = service.categorize("AnyMerchant");
 
-        // then
         assertThat(result.source()).isEqualTo(FALLBACK);
     }
 }

@@ -11,7 +11,7 @@ Spring Boot 3.4 application for a Zilch BE Java Engineer interview. Demonstrates
 **Files:** `pom.xml`
 
 - Spring Boot 3.4.x parent POM
-- Java 21, UTF-8
+- Java 25, UTF-8
 - `<dependencyManagement>` section centralizing ALL dependency versions
 - Dependencies: Web, Actuator, Data JPA, Data Redis (Jedis), Validation, Retry, Flyway, PostgreSQL driver, HikariCP, Apache HttpClient 5, Micrometer Prometheus, Lombok, commons-pool2
 - Test dependencies: JUnit 5, AssertJ, WireMock standalone 3.x, Testcontainers (1.20.x) for PostgreSQL + Redis
@@ -167,3 +167,14 @@ Spring Boot 3.4 application for a Zilch BE Java Engineer interview. Demonstrates
 
 ## Build Verification
 Final step: `mvn verify` must pass with all unit + integration tests green.
+
+---
+
+## TODO
+
+- [ ] **README smoke test** — follow the README Getting Started instructions end-to-end on a clean checkout; verify every curl command works as documented
+- [ ] **Code refactoring** — review service and controller layers for any structural improvements; eliminate duplication; tighten visibility modifiers
+- [ ] **Address in-code TODOs** — audit all `// TODO` comments (e.g. externalising `max_tokens` / `temperature` in `OpenRouterChatRequest`); resolve or ticket each one
+- [ ] **Metrics: add and verify** — add any missing meters (e.g. Hikari pool, Hibernate statistics); hit the app and confirm expected metric names appear under `/actuator/prometheus`
+- [ ] **Logging: verify** — run the app and confirm MDC fields (`requestId`, etc.) appear in every log line; check structured JSON output is well-formed under the production log profile
+- [ ] **Final code review** — full read-through of all production and test code; check for correctness, edge cases, error handling gaps, and anything that would raise questions in a review

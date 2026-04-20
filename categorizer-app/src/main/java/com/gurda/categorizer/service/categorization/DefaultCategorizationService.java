@@ -1,11 +1,13 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.categorization;
 
 import com.gurda.categorizer.config.properties.CategorizationProperties;
 import com.gurda.categorizer.domain.enums.Category;
+import com.gurda.categorizer.service.openrouter.OpenRouterClient;
+import com.gurda.categorizer.service.openrouter.OpenRouterResponse;
 
-import static com.gurda.categorizer.service.CategorizationResult.fallback;
-import static com.gurda.categorizer.service.CategorizationResult.fromAi;
-import static com.gurda.categorizer.service.CategorizationResult.fromCache;
+import static com.gurda.categorizer.service.categorization.CategorizationResult.fallback;
+import static com.gurda.categorizer.service.categorization.CategorizationResult.fromAi;
+import static com.gurda.categorizer.service.categorization.CategorizationResult.fromCache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -26,20 +28,21 @@ import redis.clients.jedis.JedisPool;
  * AI outage.
  */
 @Slf4j
-@Service
+@Service("defaultCategorizationService")
 @RequiredArgsConstructor
-public class CategorizationService {
+class DefaultCategorizationService implements CategorizationService {
 
     private static final String KEY_PREFIX = "merchant:category:";
 
     @Qualifier("merchantCache")
     private final JedisPool merchantCachePool;
 
+    @Qualifier("defaultOpenRouterClient")
     private final OpenRouterClient openRouterClient;
+
     private final CategorizationProperties categorizationProperties;
 
-    // ── Public API ────────────────────────────────────────────────────────────
-
+    @Override
     public CategorizationResult categorize(String merchantName) {
         String key = KEY_PREFIX + merchantName.toLowerCase();
 
@@ -75,9 +78,9 @@ public class CategorizationService {
 
     private CategorizationResult tryAi(String merchantName, String cacheKey) {
         try {
-            Category category = openRouterClient.categorize(merchantName);
-            writeCache(cacheKey, category);
-            return fromAi(category);
+            OpenRouterResponse response = openRouterClient.categorize(merchantName);
+            writeCache(cacheKey, response.category());
+            return fromAi(response.category());
         } catch (Exception e) {
             log.warn("AI categorization failed for merchant='{}', falling back to OTHER: {}",
                     merchantName, e.getMessage());

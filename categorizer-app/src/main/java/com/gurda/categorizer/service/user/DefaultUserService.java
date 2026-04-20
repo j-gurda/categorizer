@@ -1,4 +1,4 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.user;
 
 import com.gurda.categorizer.api.request.CreateUserRequest;
 
@@ -30,13 +30,14 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
-@Service
+@Service("defaultUserService")
 @RequiredArgsConstructor
-public class UserService {
+class DefaultUserService implements UserService {
 
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
 
+    @Override
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
         if (userRepository.existsByEmail(request.email())) {
@@ -51,6 +52,7 @@ public class UserService {
         return toResponse(user);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public UserResponse getUser(UUID userId) {
         return userRepository.findById(userId)
@@ -62,11 +64,7 @@ public class UserService {
                 ));
     }
 
-    /**
-     * Returns a spending summary grouped by category for all COMPLETED transactions
-     * on the user's cards within the optional date range and the requested currency.
-     * Percentages are rounded to 2 decimal places.
-     */
+    @Override
     @Transactional(readOnly = true)
     public SpendingSummaryResponse getSpendingSummary(
             UUID userId, Instant from, Instant to, String currency) {
@@ -127,8 +125,6 @@ public class UserService {
                 userId, currency, grandTotal, breakdown.size());
         return new SpendingSummaryResponse(userId, currency, grandTotal, breakdown, from, to);
     }
-
-    // ── Mapping ───────────────────────────────────────────────────────────────
 
     private UserResponse toResponse(User user) {
         return new UserResponse(user.getId(), user.getName(), user.getEmail(), user.getCreatedAt());

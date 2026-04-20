@@ -1,11 +1,8 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.openrouter;
 
 import com.gurda.categorizer.api.error.ErrorCode;
 import com.gurda.categorizer.config.properties.OpenRouterProperties;
 import com.gurda.categorizer.domain.enums.Category;
-
-import static com.gurda.categorizer.api.error.ErrorCode.AI_UNAVAILABLE;
-import static com.gurda.categorizer.domain.enums.Category.OTHER;
 import com.gurda.categorizer.exception.CategorizerException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,15 +14,16 @@ import java.util.List;
 
 /**
  * Thin wrapper around the OpenRouter Chat Completions API.
- * Single responsibility: make one HTTP call and map the response to a {@link Category}.
+ * Single responsibility: make one HTTP call and map the response to an
+ * {@link OpenRouterResponse} that includes token usage.
  * <p>
- * Callers should catch {@link CategorizerException} and {@link RuntimeException} and
- * apply their own fallback strategy — this class intentionally does not swallow errors.
+ * Callers should catch {@link CategorizerException} and {@link RuntimeException}
+ * and apply their own fallback strategy — this class does not swallow errors.
  */
 @Slf4j
-@Component
+@Component("defaultOpenRouterClient")
 @RequiredArgsConstructor
-public class OpenRouterClient {
+class DefaultOpenRouterClient implements OpenRouterClient {
 
     private static final String SYSTEM_PROMPT =
             "You are a payment categorization engine. " +
@@ -38,14 +36,8 @@ public class OpenRouterClient {
 
     private final OpenRouterProperties openRouterProperties;
 
-    /**
-     * Calls the AI model and returns the resolved {@link Category}.
-     * Returns {@link Category#OTHER} if the model responds with an unrecognised word.
-     *
-     * @throws CategorizerException with {@link ErrorCode#AI_UNAVAILABLE} on empty/null response
-     * @throws RuntimeException     on HTTP / connection errors
-     */
-    public Category categorize(String merchantName) {
+    @Override
+    public OpenRouterResponse categorize(String merchantName) {
         var request = new OpenRouterChatRequest(
                 openRouterProperties.model(),
                 List.of(
@@ -57,26 +49,33 @@ public class OpenRouterClient {
         );
 
         OpenRouterChatResponse response = openRouterRestClient.post()
-                .uri(uriBuilder -> uriBuilder.path("/api/v1/chat/completions").build())
+                .uri(uriBuilder -> uriBuilder.path("/chat/completions").build())
                 .body(request)
                 .retrieve()
                 .body(OpenRouterChatResponse.class);
 
         if (response == null || response.choices() == null || response.choices().isEmpty()) {
             throw new CategorizerException(
-                    AI_UNAVAILABLE, "Empty AI response for merchant: " + merchantName);
+                    ErrorCode.AI_UNAVAILABLE, "Empty AI response for merchant: " + merchantName);
         }
         String content = response.choices().getFirst().message().content();
         if (content == null || content.isBlank()) {
             throw new CategorizerException(
-                    AI_UNAVAILABLE, "Blank AI content for merchant: " + merchantName);
+                    ErrorCode.AI_UNAVAILABLE, "Blank AI content for merchant: " + merchantName);
         }
+
+        Category category;
         try {
-            return Category.valueOf(content.trim().toUpperCase());
+            category = Category.valueOf(content.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             log.warn("AI returned unrecognised category '{}' for merchant '{}', using OTHER",
                     content.trim(), merchantName);
-            return OTHER;
+            category = Category.OTHER;
         }
+
+        int promptTokens     = response.usage() != null ? response.usage().promptTokens()     : 0;
+        int completionTokens = response.usage() != null ? response.usage().completionTokens() : 0;
+
+        return new OpenRouterResponse(category, promptTokens, completionTokens);
     }
 }

@@ -2,7 +2,7 @@ package com.gurda.categorizer.controller;
 
 import com.gurda.categorizer.api.request.CreateCardRequest;
 import com.gurda.categorizer.api.response.CardResponse;
-import com.gurda.categorizer.service.CardService;
+import com.gurda.categorizer.service.card.CardService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

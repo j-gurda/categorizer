@@ -1,10 +1,9 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.card;
 
 import com.gurda.categorizer.api.request.CreateCardRequest;
 import com.gurda.categorizer.api.response.CardResponse;
 import com.gurda.categorizer.domain.entity.Card;
 import com.gurda.categorizer.domain.entity.User;
-import com.gurda.categorizer.domain.enums.CardStatus;
 
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_BLOCKED;
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_NOT_FOUND;
@@ -26,15 +25,16 @@ import java.security.SecureRandom;
 import java.util.UUID;
 
 @Slf4j
-@Service
+@Service("defaultCardService")
 @RequiredArgsConstructor
-public class CardService {
+class DefaultCardService implements CardService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final CardRepository cardRepository;
     private final UserRepository userRepository;
 
+    @Override
     @Transactional
     public CardResponse createCard(CreateCardRequest request) {
         User user = userRepository.findById(request.userId())
@@ -49,6 +49,7 @@ public class CardService {
         return toResponse(card);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public CardResponse getCard(UUID cardId) {
         return cardRepository.findById(cardId)
@@ -67,6 +68,7 @@ public class CardService {
      * and holds sufficient balance. Throws {@link CategorizerException} on any violation
      * so the caller can reject the transaction before any write occurs.
      */
+    @Override
     @Transactional(readOnly = true)
     public void validateForTransaction(UUID cardId, BigDecimal amount, String currency) {
         Card card = cardRepository.findById(cardId)
@@ -116,7 +118,6 @@ public class CardService {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static String generateMaskedPan() {
-        // Only the last 4 digits are stored; the full PAN is never persisted.
         int last4 = SECURE_RANDOM.nextInt(10_000);
         return String.format("**** **** **** %04d", last4);
     }

@@ -1,9 +1,8 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.transaction;
 
 import com.gurda.categorizer.api.error.ErrorCode;
 import com.gurda.categorizer.domain.entity.Card;
 import com.gurda.categorizer.domain.entity.Transaction;
-import com.gurda.categorizer.domain.enums.CardStatus;
 
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_BLOCKED;
 import static com.gurda.categorizer.api.error.ErrorCode.CARD_NOT_FOUND;
@@ -65,9 +64,6 @@ public class TransactionPersister {
 
         card.debit(amount);
 
-        // Create as PENDING, complete within the same transaction.
-        // A failure between save() and complete() rolls the whole TX back —
-        // so PENDING is never committed as a permanent state in the happy path.
         Transaction transaction = new Transaction(card, merchantName, amount, currency, category);
         transactionRepository.save(transaction);
         transaction.complete();
@@ -87,8 +83,6 @@ public class TransactionPersister {
                 new UserMessage("Could not complete the transaction due to concurrent activity. Please try again.")
         );
     }
-
-    // ── Phase 3 guard — re-validates inside the write transaction ─────────────
 
     private void revalidate(Card card, UUID cardId, BigDecimal amount, String currency) {
         if (card.getStatus() != ACTIVE) {

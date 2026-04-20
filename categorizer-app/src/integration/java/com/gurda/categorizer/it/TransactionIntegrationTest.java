@@ -32,7 +32,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
     void setUpWireMock() {
         WIRE_MOCK_CLIENT.resetMappings();
         WIRE_MOCK_CLIENT.resetRequests();
-        WIRE_MOCK_CLIENT.register(post(urlEqualTo("/api/v1/chat/completions"))
+        WIRE_MOCK_CLIENT.register(post(urlEqualTo("/chat/completions"))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader("Content-Type", "application/json")
@@ -255,7 +255,7 @@ class TransactionIntegrationTest extends IntegrationTestBase {
         @DisplayName("shouldFallbackToOther_whenAiFails")
         void shouldFallbackToOtherwhenAiFails() {
             // given — configure WireMock to return 500
-            WIRE_MOCK_CLIENT.register(post(urlEqualTo("/api/v1/chat/completions"))
+            WIRE_MOCK_CLIENT.register(post(urlEqualTo("/chat/completions"))
                     .willReturn(aResponse()
                             .withStatus(500)));
 

@@ -1,11 +1,8 @@
-package com.gurda.categorizer.service;
+package com.gurda.categorizer.service.transaction;
 
-import com.gurda.categorizer.api.error.ErrorCode;
 import com.gurda.categorizer.domain.entity.Card;
 import com.gurda.categorizer.domain.entity.Transaction;
 import com.gurda.categorizer.domain.entity.User;
-import com.gurda.categorizer.domain.enums.Category;
-import com.gurda.categorizer.domain.enums.TransactionStatus;
 
 import static com.gurda.categorizer.api.error.ErrorCode.*;
 import static com.gurda.categorizer.domain.enums.Category.*;
@@ -19,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -38,21 +36,15 @@ class TransactionPersisterTest {
 
     @InjectMocks TransactionPersister persister;
 
-    // ── Happy path ────────────────────────────────────────────────────────────
-
     @Test
     void shouldDebitCardAndReturnCompletedTransactionwhenCardIsValid() {
-        // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("1000.00"));
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
         when(transactionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        // when
-        Transaction result = persister.persist(
-                cardId, "Lidl", new BigDecimal("150.00"), "PLN", GROCERIES);
+        Transaction result = persister.persist(cardId, "Lidl", new BigDecimal("150.00"), "PLN", GROCERIES);
 
-        // then
         assertThat(result.getStatus()).isEqualTo(COMPLETED);
         assertThat(result.getCategory()).isEqualTo(GROCERIES);
         assertThat(result.getMerchantName()).isEqualTo("Lidl");
@@ -61,18 +53,14 @@ class TransactionPersisterTest {
 
     @Test
     void shouldSaveTransactionWithCorrectFieldswhenCardIsValid() {
-        // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("500.00"));
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
-
         ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
         when(transactionRepository.save(captor.capture())).thenAnswer(inv -> inv.getArgument(0));
 
-        // when
         persister.persist(cardId, "Biedronka", new BigDecimal("99.99"), "PLN", GROCERIES);
 
-        // then
         Transaction saved = captor.getValue();
         assertThat(saved.getMerchantName()).isEqualTo("Biedronka");
         assertThat(saved.getAmount()).isEqualByComparingTo(new BigDecimal("99.99"));
@@ -80,74 +68,54 @@ class TransactionPersisterTest {
         assertThat(saved.getCategory()).isEqualTo(GROCERIES);
     }
 
-    // ── Guard failures ────────────────────────────────────────────────────────
-
     @Test
     void shouldThrowCardNotFoundwhenCardDoesNotExist() {
-        // given
         UUID cardId = UUID.randomUUID();
         when(cardRepository.findById(cardId)).thenReturn(Optional.empty());
 
-        // when / then
-        assertThatThrownBy(() ->
-                persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "PLN", OTHER))
+        assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "PLN", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(CARD_NOT_FOUND));
+                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_NOT_FOUND));
     }
 
     @Test
     void shouldThrowCardBlockedwhenCardIsBlocked() {
-        // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("1000.00"));
         card.block();
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
 
-        // when / then
-        assertThatThrownBy(() ->
-                persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "PLN", OTHER))
+        assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "PLN", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(CARD_BLOCKED));
+                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CARD_BLOCKED));
     }
 
     @Test
     void shouldThrowCurrencyMismatchwhenCurrencyDiffers() {
-        // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("1000.00"));
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
 
-        // when / then
-        assertThatThrownBy(() ->
-                persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "EUR", OTHER))
+        assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("10.00"), "EUR", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(CURRENCY_MISMATCH));
+                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(CURRENCY_MISMATCH));
     }
 
     @Test
     void shouldThrowInsufficientFundswhenBalanceTooLow() {
-        // given
         UUID cardId = UUID.randomUUID();
         Card card = activeCard(cardId, "PLN", new BigDecimal("50.00"));
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
 
-        // when / then
-        assertThatThrownBy(() ->
-                persister.persist(cardId, "Merchant", new BigDecimal("100.00"), "PLN", OTHER))
+        assertThatThrownBy(() -> persister.persist(cardId, "Merchant", new BigDecimal("100.00"), "PLN", OTHER))
                 .isInstanceOf(CategorizerException.class)
-                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode())
-                        .isEqualTo(INSUFFICIENT_FUNDS));
+                .satisfies(ex -> assertThat(((CategorizerException) ex).getErrorCode()).isEqualTo(INSUFFICIENT_FUNDS));
     }
-
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private Card activeCard(UUID cardId, String currency, BigDecimal balance) {
         User user = new User("Jan", "jan@example.com");
         Card card = new Card(user, "**** **** **** 1234", currency, balance);
-        org.springframework.test.util.ReflectionTestUtils.setField(card, "id", cardId);
+        ReflectionTestUtils.setField(card, "id", cardId);
         return card;
     }
 }
